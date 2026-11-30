@@ -38,7 +38,11 @@ function resetActors() {
   G.frT = 0; G.modeT = 0; G.ready = 110; G.eatChain = 0;
 }
 // ---------- Eingabe
-const BTNP = { left: [12, 298, 96, 62], right: [116, 298, 96, 62], down: [598, 298, 90, 62], up: [698, 298, 94, 62], gas: [418, 298, 130, 62], pause: [556, 306, 34, 40] };
+let padSide = "L"; try { padSide = localStorage.getItem(SAVEP + "-pad") || "L"; } catch (e) { }
+let BTNP = {}, OX = 0;
+function layoutP() { const px = padSide === "L" ? 10 : 560; OX = padSide === "L" ? 240 : 0;
+  BTNP = { left: [px, 298, 70, 64], up: [px + 76, 295, 78, 33], down: [px + 76, 333, 78, 33], right: [px + 160, 298, 70, 64], gas: [OX + 290, 298, 150, 62], pause: [OX + 476, 306, 40, 44] }; }
+layoutP();
 const held = {}; let swipe = null;
 function btnP(x, y) { for (const k in BTNP) { const [bx, by, bw, bh] = BTNP[k]; if (x >= bx - 4 && x <= bx + bw + 4 && y >= by - 4 && y <= by + bh + 4) return k; } return null; }
 function stageXY(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
@@ -52,7 +56,7 @@ const upP = e => { if (swipe && swipe.id === e.pointerId) swipe = null; delete h
 addEventListener("keydown", e => { ac(); if (mode !== "play") { if (e.key === "Enter" || e.key === " ") tapP(400, 185); return; } const m = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right" }[e.key]; if (m) G.h.want = m; if (e.key === "c" || e.key === "f") fart(); if (e.key === "Escape") window.pjBack(); });
 function tapP(x, y) {
   if (mode === "title" || mode === "over") { if (x < 130 && y < 60) { location.href = "index.html"; return; } mode = "play"; newGame(); return; }
-  if (paused) { if (x > 290 && x < 510 && y > 120 && y < 166) paused = false; else if (x > 290 && x < 510 && y > 178 && y < 224) { paused = false; newGame(); } else if (x > 290 && x < 510 && y > 236 && y < 282) { paused = false; mode = "title"; song = null; } }
+  if (paused) { if (x > 290 && x < 510 && y > 120 && y < 166) paused = false; else if (x > 290 && x < 510 && y > 178 && y < 224) { paused = false; newGame(); } else if (x > 290 && x < 510 && y > 236 && y < 282) { paused = false; mode = "title"; song = null; } else if (x > 290 && x < 510 && y > 294 && y < 340) { padSide = padSide === "L" ? "R" : "L"; try { localStorage.setItem(SAVEP + "-pad", padSide); } catch (e) { } layoutP(); } }
 }
 window.pjBack = () => { if (mode === "play") { paused = !paused; return true; } location.href = "index.html"; return true; };
 window.pjPause = () => { if (mode === "play") paused = true; };
@@ -179,11 +183,11 @@ function drawChaser(g, gh) {
 function txt(s, x, y, size, col = "#fff", al = "center", ol = OL) { c.font = "900 " + size + "px system-ui, Roboto, Arial, sans-serif"; c.textAlign = al; c.textBaseline = "middle"; c.lineJoin = "round"; if (ol) { c.lineWidth = size / 4; c.strokeStyle = ol; c.strokeText(s, x, y); } c.fillStyle = col; c.fillText(s, x, y); }
 function pill(x, y, w, h, r, fill, stroke = OL, lw = 3) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); } }
 function btnDrawP(k, icon, label) { const [x, y, w, h] = BTNP[k]; const on = Object.values(held).includes(k) || (G && G.h.want === k && k !== "gas");
-  if (!on) pill(x, y + 4, w, h, 18, "rgba(0,0,0,.35)", null);
+  if (!on) pill(x, y + 4, w, h, h < 40 ? 12 : 18, "rgba(0,0,0,.35)", null);
   const ready = k === "gas" && G && G.gas >= 40;
-  pill(x, y + (on ? 3 : 0), w, h, 18, lgr(c, 0, y, 0, y + h, on ? ["#fff3a0", "#ffc83a"] : k === "gas" ? (ready ? ["#d8ff9a", "#6ac83a"] : ["#c8c8d0", "#8a8a98"]) : ["#ffffff", "#e0d8e8"]), OL, 2.5);
+  pill(x, y + (on ? 3 : 0), w, h, h < 40 ? 12 : 18, lgr(c, 0, y, 0, y + h, on ? ["#fff3a0", "#ffc83a"] : k === "gas" ? (ready ? ["#d8ff9a", "#6ac83a"] : ["#c8c8d0", "#8a8a98"]) : ["#ffffff", "#e0d8e8"]), OL, 2.5);
   if (k === "gas" && G) { pill(x + 10, y + h - 14 + (on ? 3 : 0), (w - 20) * G.gas / 40, 7, 3.5, ready ? "#2a8a1a" : "#5a5a68", null); if (ready && frame % 30 < 15) { c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.roundRect(x - 3, y - 3, w + 6, h + 6, 20); c.stroke(); } }
-  txt(icon, x + w / 2 - (label ? 20 : 0), y + h / 2 - (k === "gas" ? 5 : 0) + (on ? 3 : 0), label ? 22 : 28, OL, "center", null); if (label) txt(label, x + w / 2 + 16, y + h / 2 - 5 + (on ? 3 : 0), 17, OL, "center", null); }
+  txt(icon, x + w / 2 - (label ? 20 : 0), y + h / 2 - (k === "gas" ? 5 : 0) + (on ? 3 : 0), label ? 22 : h < 40 ? 20 : 28, OL, "center", null); if (label) txt(label, x + w / 2 + 16, y + h / 2 - 5 + (on ? 3 : 0), 17, OL, "center", null); }
 function drawPlayP() {
   const sx = shake ? (Math.random() - .5) * shake : 0; c.save(); c.translate(sx, 0); c.beginPath(); c.rect(0, 0, W, 290); c.clip();
   if (!mazeC) mazeC = makeMaze(); c.drawImage(mazeC, 0, 0, W, 290);
@@ -203,10 +207,10 @@ function drawPlayP() {
   c.restore();
   c.fillStyle = lgr(c, 0, 290, 0, H, ["#e0202e", "#a8141e"]); c.fillRect(0, 290, W, H - 290); c.fillStyle = "#fff"; c.fillRect(0, 290, W, 4);
   btnDrawP("left", "◀"); btnDrawP("right", "▶"); btnDrawP("down", "▼"); btnDrawP("up", "▲"); btnDrawP("gas", "💨", "Pups");
-  for (let i = 0; i < 3; i++) { heartPath(c, 236 + i * 24, 316, 2); c.fillStyle = i < G.lives ? lgr(c, 0, 305, 0, 325, ["#ff9ab6", "#e0202e"]) : "rgba(60,40,90,.6)"; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.stroke(); }
-  txt(String(G.score), 316, 317, 17, "#fff", "left", "#7a0a14"); txt("Poziom " + G.lvl, 230, 350, 13, "#fff", "left", "#7a0a14");
-  pill(556, 306, 34, 40, 12, "rgba(255,255,255,.9)", OL, 2.5); txt("II", 573, 327, 15, OL, "center", null);
-  if (paused) { c.fillStyle = "rgba(20,12,20,.72)"; c.fillRect(0, 0, W, H); txt("Pauza", 400, 80, 46); ["▶ Dalej", "↺ Od nowa", "⬅ Menu gry"].forEach((l, i) => { pill(290, 120 + i * 58, 220, 46, 23, "#fff"); txt(l, 400, 144 + i * 58, 20, OL, "center", null); }); }
+  for (let i = 0; i < 3; i++) { heartPath(c, OX + 26 + i * 24, 316, 2); c.fillStyle = i < G.lives ? lgr(c, 0, 305, 0, 325, ["#ff9ab6", "#e0202e"]) : "rgba(60,40,90,.6)"; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.stroke(); }
+  txt(String(G.score), OX + 104, 317, 17, "#fff", "left", "#7a0a14"); txt("Poziom " + G.lvl, OX + 20, 350, 13, "#fff", "left", "#7a0a14");
+  pill(OX + 476, 306, 40, 44, 12, "rgba(255,255,255,.9)", OL, 2.5); txt("II", OX + 496, 329, 16, OL, "center", null);
+  if (paused) { c.fillStyle = "rgba(20,12,20,.72)"; c.fillRect(0, 0, W, H); txt("Pauza", 400, 70, 40); ["▶ Dalej", "↺ Od nowa", "⬅ Menu gry", padSide === "L" ? "✚ Strzałki: lewo ⇄" : "✚ Strzałki: prawo ⇄"].forEach((l, i) => { pill(290, 120 + i * 58, 220, 46, 23, i == 3 ? "#ffe45a" : "#fff"); txt(l, 400, 144 + i * 58, i == 3 ? 17 : 20, OL, "center", null); }); }
 }
 function drawTitleP(over) {
   if (!mazeC) mazeC = makeMaze(); c.drawImage(mazeC, 0, 0, W, 290); c.fillStyle = "#a8141e"; c.fillRect(0, 290, W, 80); c.fillStyle = "rgba(20,12,20,.55)"; c.fillRect(0, 0, W, H);

@@ -334,25 +334,21 @@ function resetActors() {
   G.frT = 0; G.modeT = 0; G.ready = 110; G.eatChain = 0;
 }
 // ---------- Eingabe
-let padSide = "L"; try { padSide = localStorage.getItem(SAVEP + "-pad") || "L"; } catch (e) { }
-let BTNP = {}, OX = 0;
-function layoutP() { const px = padSide === "L" ? 10 : 560; OX = padSide === "L" ? 240 : 0;
-  BTNP = { left: [px, 298, 70, 64], up: [px + 76, 295, 78, 33], down: [px + 76, 333, 78, 33], right: [px + 160, 298, 70, 64], gas: [OX + 290, 298, 150, 62], pause: [OX + 476, 306, 40, 44] }; }
-layoutP();
+const OX = 0, BTNP = { gas: [325, 298, 150, 62], pause: [744, 306, 44, 44] };
 const held = {}; let swipe = null;
 function btnP(x, y) { for (const k in BTNP) { const [bx, by, bw, bh] = BTNP[k]; if (x >= bx - 4 && x <= bx + bw + 4 && y >= by - 4 && y <= by + bh + 4) return k; } return null; }
 function stageXY(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
 cv.addEventListener("pointerdown", e => { ac(); unlockSpeech(); const [x, y] = stageXY(e);
   if (mode !== "play" || paused) { tapP(x, y); return; }
   const b = btnP(x, y); if (b === "pause") { paused = true; return; } if (b === "gas") { fart(); held[e.pointerId] = b; return; }
-  if (b) { G.h.want = b; held[e.pointerId] = b; } else swipe = { x, y, id: e.pointerId }; });
+  swipe = { x, y, id: e.pointerId }; });
 cv.addEventListener("pointermove", e => { if (!swipe || swipe.id !== e.pointerId || mode !== "play") return; const [x, y] = stageXY(e), dx = x - swipe.x, dy = y - swipe.y;
-  if (Math.hypot(dx, dy) > 22) { G.h.want = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"); swipe = { x, y, id: e.pointerId }; } });
+  if (Math.hypot(dx, dy) > 14) { G.h.want = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"); swipe = { x, y, id: e.pointerId }; } });
 const upP = e => { if (swipe && swipe.id === e.pointerId) swipe = null; delete held[e.pointerId]; }; cv.addEventListener("pointerup", upP); cv.addEventListener("pointercancel", upP);
 addEventListener("keydown", e => { ac(); if (mode !== "play") { if (e.key === "Enter" || e.key === " ") tapP(400, 185); return; } const m = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right" }[e.key]; if (m) G.h.want = m; if (e.key === "c" || e.key === "f") fart(); if (e.key === "Escape") window.pjBack(); });
 function tapP(x, y) {
   if (mode === "title" || mode === "over") { if (x < 130 && y < 60) { location.href = "index.html"; return; } mode = "play"; newGame(); return; }
-  if (paused) { if (x > 290 && x < 510 && y > 120 && y < 166) paused = false; else if (x > 290 && x < 510 && y > 178 && y < 224) { paused = false; newGame(); } else if (x > 290 && x < 510 && y > 236 && y < 282) { paused = false; mode = "title"; song = null; } else if (x > 290 && x < 510 && y > 294 && y < 340) { padSide = padSide === "L" ? "R" : "L"; try { localStorage.setItem(SAVEP + "-pad", padSide); } catch (e) { } layoutP(); } }
+  if (paused) { if (x > 290 && x < 510 && y > 120 && y < 166) paused = false; else if (x > 290 && x < 510 && y > 178 && y < 224) { paused = false; newGame(); } else if (x > 290 && x < 510 && y > 236 && y < 282) { paused = false; mode = "title"; song = null; } }
 }
 window.pjBack = () => { if (mode === "play") { paused = !paused; return true; } location.href = "index.html"; return true; };
 window.pjPause = () => { if (mode === "play") paused = true; };
@@ -502,11 +498,11 @@ function drawPlayP() {
   if (bannerP) txt(bannerP.txt, 400, 140, 44, "#ffe45a");
   c.restore();
   c.fillStyle = lgr(c, 0, 290, 0, H, ["#e0202e", "#a8141e"]); c.fillRect(0, 290, W, H - 290); c.fillStyle = "#fff"; c.fillRect(0, 290, W, 4);
-  btnDrawP("left", "◀"); btnDrawP("right", "▶"); btnDrawP("down", "▼"); btnDrawP("up", "▲"); btnDrawP("gas", "💨", "Pups");
+  btnDrawP("gas", "💨", "Pups");
   for (let i = 0; i < 3; i++) { heartPath(c, OX + 26 + i * 24, 316, 2); c.fillStyle = i < G.lives ? lgr(c, 0, 305, 0, 325, ["#ff9ab6", "#e0202e"]) : "rgba(60,40,90,.6)"; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.stroke(); }
-  txt(String(G.score), OX + 104, 317, 17, "#fff", "left", "#7a0a14"); txt("Poziom " + G.lvl, OX + 20, 350, 13, "#fff", "left", "#7a0a14");
-  pill(OX + 476, 306, 40, 44, 12, "rgba(255,255,255,.9)", OL, 2.5); txt("II", OX + 496, 329, 16, OL, "center", null);
-  if (paused) { c.fillStyle = "rgba(20,12,20,.72)"; c.fillRect(0, 0, W, H); txt("Pauza", 400, 70, 40); ["▶ Dalej", "↺ Od nowa", "⬅ Menu gry", padSide === "L" ? "✚ Strzałki: lewo ⇄" : "✚ Strzałki: prawo ⇄"].forEach((l, i) => { pill(290, 120 + i * 58, 220, 46, 23, i == 3 ? "#ffe45a" : "#fff"); txt(l, 400, 144 + i * 58, i == 3 ? 17 : 20, OL, "center", null); }); }
+  txt(String(G.score), OX + 104, 317, 17, "#fff", "left", "#7a0a14"); txt("Poziom " + G.lvl, OX + 20, 350, 13, "#fff", "left", "#7a0a14"); txt("👆 Przesuń palcem: ↑ ↓ ← →", 610, 329, 15, "#fff", "center", "#7a0a14");
+  pill(744, 306, 44, 44, 12, "rgba(255,255,255,.9)", OL, 2.5); txt("II", 766, 329, 16, OL, "center", null);
+  if (paused) { c.fillStyle = "rgba(20,12,20,.72)"; c.fillRect(0, 0, W, H); txt("Pauza", 400, 80, 46); ["▶ Dalej", "↺ Od nowa", "⬅ Menu gry"].concat([]).forEach((l, i) => { pill(290, 120 + i * 58, 220, 46, 23, i == 3 ? "#ffe45a" : "#fff"); txt(l, 400, 144 + i * 58, i == 3 ? 17 : 20, OL, "center", null); }); }
 }
 function drawTitleP(over) {
   if (!mazeC) mazeC = makeMaze(); c.drawImage(mazeC, 0, 0, W, 290); c.fillStyle = "#a8141e"; c.fillRect(0, 290, W, 80); c.fillStyle = "rgba(20,12,20,.55)"; c.fillRect(0, 0, W, H);
@@ -515,7 +511,7 @@ function drawTitleP(over) {
   for (let i = 0; i < 12; i++) if (px < 120 + i * 50) drawPierog(c, 120 + i * 50, 221, .7);
   const fake = { st: "out", fr: 0, stun: 0, dir: "right", walk: frame * .2 };
   ["bobr", "krol", "dino", "sandra"].forEach((k, i) => drawChaser(c, Object.assign({}, fake, { kind: k, x: px - 60 - i * 36, y: 214 })));
-  if (frame % 70 < 50) txt(over ? "Dotknij: jeszcze raz" : "Dotknij, aby grać  •  zjedz wszystkie pierogi!", 400, 340, 18, "#fff");
+  if (frame % 70 < 50) txt(over ? "Dotknij: jeszcze raz" : "Dotknij, aby grać  •  steruj przesuwając palcem", 400, 340, 18, "#fff");
   pill(12, 8, 110, 40, 20, "#fff"); txt("⬅ Menu", 67, 29, 17, OL, "center", null);
 }
 function renderP() { c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H); if (mode === "title") drawTitleP(false); else if (mode === "over") drawTitleP(true); else drawPlayP(); }

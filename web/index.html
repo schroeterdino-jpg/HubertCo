@@ -41,7 +41,7 @@ h1{margin:0;font-size:9vh;font-weight:900;color:#e0202e;letter-spacing:.02em;tex
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-document.querySelectorAll(".tile").forEach(t => t.onclick = () => { location.href = t.dataset.go; });
+document.querySelectorAll(".tile").forEach(t => t.onclick = () => { location.href = t.dataset.go + (location.protocol === "https:" ? "?v=" + Date.now() : ""); });
 const U = $("upd");
 function uShow(txt, bar, btns) { $("u-txt").textContent = txt; $("u-bar").style.display = bar ? "block" : "none"; $("u-row").style.display = btns ? "flex" : "none"; U.style.display = "flex"; }
 window.pjUpdate = function (st, x) {

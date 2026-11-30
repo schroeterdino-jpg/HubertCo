@@ -360,6 +360,7 @@ function say(txt, prio = 1, who = "h") {
   if (bubble && bubble.prio > prio && bubble.t > 30) return; if (prio < 2 && frame - lastSay < 90) return;
   bubble = { txt, t: 110, prio, who }; lastSay = frame;
   if (!voiceOn) return; let started = false;
+  try { if (window.PJ && PJ.sprechen && PJ.sprechen(txt.replace(/!+/g, "!"), who === "s" ? 1.4 : .8)) { speechOk = true; return; } } catch (e) { }
   try { if ("speechSynthesis" in window) { const ss = speechSynthesis; if (ss.speaking || ss.pending) ss.cancel();
     const u = new SpeechSynthesisUtterance(txt.replace(/!+/g, "!")); u.lang = "pl-PL"; const v = plVoice; if (v) u.voice = v;
     u.rate = 1.05; u.pitch = who === "s" ? 1.35 : .8; u.onstart = () => { started = true; speechOk = true; }; setTimeout(() => ss.speak(u), 30); } } catch (e) { }

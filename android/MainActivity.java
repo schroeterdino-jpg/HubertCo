@@ -29,6 +29,8 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 
 /** Hubert & Co: die Spiele liegen in der App. Internet nur für die Update-Prüfung. */
 public class MainActivity extends Activity {
@@ -38,6 +40,7 @@ public class MainActivity extends Activity {
     private static final String QUELLE = "https://api.github.com/repos/schroeterdino-jpg/HubertCo/releases/latest";
     private String apkUrl = null;
     private volatile boolean laedt = false;
+    private TextToSpeech tts; private volatile boolean ttsOk = false;
 
     @Override
     protected void onCreate(Bundle s) {
@@ -59,10 +62,19 @@ public class MainActivity extends Activity {
             @JavascriptInterface public void beenden() { runOnUiThread(() -> finish()); }
             @JavascriptInterface public int version() { return eigeneVersion(); }
             @JavascriptInterface public void pruefen() { new Thread(MainActivity.this::updatePruefen).start(); }
+            @JavascriptInterface public boolean sprechen(String t, float hoehe) {
+                if (!ttsOk) return false;
+                tts.setPitch(hoehe); tts.setSpeechRate(1.05f);
+                tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "h"); return true; }
             @JavascriptInterface public void installieren() { runOnUiThread(MainActivity.this::updateStarten); }
         }, "PJ");
         IntentFilter f = new IntentFilter(FERTIG);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(fertig, f, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(fertig, f);
+        tts = new TextToSpeech(this, st2 -> {
+            if (st2 != TextToSpeech.SUCCESS) return;
+            int r = tts.setLanguage(new Locale("pl", "PL"));
+            ttsOk = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED;
+        });
         web.loadUrl("file:///android_asset/web/index.html");
         vollbild();
     }
@@ -150,7 +162,7 @@ public class MainActivity extends Activity {
     };
 
     @Override
-    protected void onDestroy() { try { unregisterReceiver(fertig); } catch (Exception e) { } super.onDestroy(); }
+    protected void onDestroy() { try { unregisterReceiver(fertig); } catch (Exception e) { } try { tts.shutdown(); } catch (Exception e) { } super.onDestroy(); }
 
     private void vollbild() {
         if (Build.VERSION.SDK_INT >= 30) {

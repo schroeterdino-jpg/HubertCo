@@ -72,7 +72,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "hubertco-${{ github.run_number }}" HubertCo.apk --repo "${{ github.repository }}" --title "Hubert & Co ${{ github.run_number }}" --notes "Hubert & Co: Hubert Jump, Głodny Hubert, Puffi"
+          gh release create "hubertco-${{ github.run_number }}" HubertCo.apk --repo "${{ github.repository }}" --title "Hubert & Co ${{ github.run_number }}" --notes "Hubert & Co: Hubert Jump, Głodny Hubert, Hubert vs Tini, Puffi"
 
       - name: APK als Artefakt (Test auf Zweigen)
         if: github.ref != 'refs/heads/main'

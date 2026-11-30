@@ -73,17 +73,18 @@ function updHubert() {
 }
 function eatAt(col, row) {
   col = (col + COLS) % COLS; const t = G.map[row][col];
-  if (t === ".") { G.map[row][col] = " "; G.dots--; G.score += 10; G.gas = Math.min(40, G.gas + 1); tone(880 + (G.dots % 2) * 220, 880, .04, .03, "square"); if (G.dots % 45 === 0 && G.dots) say(pick(SAYP.eat)); if (G.gas === 40) popTxt(G.h.x, G.h.y - 16, "PUPS GOTOWY! 💨", "#b8ff8a"); }
+  if (t === ".") { G.map[row][col] = " "; G.dots--; G.score += 10; G.gas = Math.min(40, G.gas + 1); tone(880 + (G.dots % 2) * 220, 880, .04, .03, "square"); if (G.dots % 45 === 0 && G.dots) say(pick(SAYP.eat)); if (G.gas === 40) barMsg = { t: 120, txt: "PUPS GOTOWY! 💨" }; }
   else if (t === "o") { G.map[row][col] = " "; G.score += 50; G.frT = Math.max(200, 520 - G.lvl * 50); G.eatChain = 0; for (const g of G.g) if (g.st === "out") { g.fr = 1; g.dir = OPP[g.dir]; } say(pick(SAYP.power), 2); [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .1, .05, "square", i * .05)); }
   if (G.dots <= 0 && !G.clearT) { G.clearT = 1; song = null; sClear(); say(pick(SAYP.clear), 3); }
 }
 function fart() {
-  if (!G || G.gas < 40 || G.h.dead || G.ready) { if (G && G.gas < 40) popTxt(G.h.x, G.h.y - 16, "Jeszcze głodny… " + G.gas + "/40", "#fff"); return; }
+  if (!G || G.gas < 40 || G.h.dead || G.ready) { if (G && G.gas < 40) barMsg = { t: 90, txt: "Jeszcze głodny… " + G.gas + "/40" }; return; }
   G.gas = 0; sFart(); shake = 10; say(pick(SAYP.fart), 3);
   for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, s = 1 + Math.random() * 2.4, l = 50 + Math.random() * 30; partsP.push({ x: G.h.x, y: G.h.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: l, max: l, gas: true, sz: 5 + Math.random() * 6 }); }
   for (const g of G.g) if (g.st === "out" && Math.hypot(g.x - G.h.x, g.y - G.h.y) < 130) { g.stun = 240; popTxt(g.x, g.y - 14, "FUJ!", "#b8ff8a"); }
 }
 
+let barMsg = null;
 function popTxt(x, y, txt, col) { partsP.push({ x, y, vx: 0, vy: -.5, life: 60, max: 60, txt, col }); }
 function ghostTarget(g) {
   const h = G.h, [hc, hr] = tileOf(h.x, h.y), [dx, dy] = DIRS[h.dir];
@@ -191,20 +192,24 @@ function drawPlayP() {
     if (t === ".") drawPierog(c, cx(q), cy(r) + 1, .7);
     else if (t === "o") { const s = 1 + Math.sin(frame * .15) * .15; c.save(); c.translate(cx(q), cy(r)); c.scale(s, s); drawPaczek(c, 0, 0, 1.5); c.restore(); } }
   if (G.clearT && frame % 20 < 10) { c.fillStyle = "rgba(255,255,255,.15)"; c.fillRect(0, 0, W, 290); }
+  for (const q of partsP) { const a = Math.min(1, q.life / 20);
+    if (q.gas) { const gr = q.sz * (1 + (1 - q.life / q.max) * 1.5); c.fillStyle = "rgba(140,200,70," + Math.min(.4, a * .4) + ")"; ell(c, q.x, q.y, gr, gr * .85); c.fill(); }
+     }
   for (const g of G.g) drawChaser(c, g);
   const h = G.h; drawHead(c, h.x, h.y, h.dir, h.mouth, h.face, h.dead);
-  for (const q of partsP) { const a = Math.min(1, q.life / 20);
-    if (q.gas) { const gr = q.sz * (1 + (1 - q.life / q.max) * 1.5); c.fillStyle = "rgba(140,200,70," + Math.min(.7, a * .7) + ")"; ell(c, q.x, q.y, gr, gr * .85); c.fill(); }
-    else if (q.txt) { c.globalAlpha = a; txt(q.txt, q.x, q.y, 12, q.col); c.globalAlpha = 1; } }
-  if (bubble) { const sp = bubble.who === "d" ? G.g[2] : bubble.who === "s" ? G.g[3] : h; const bx = sp.x, by = sp.y - 14; c.font = "900 12px system-ui, Arial"; const tw = c.measureText(bubble.txt).width + 14, x = Math.max(4, Math.min(W - tw - 4, bx - tw / 2)), yb = Math.max(24, by);
-    pill(x, yb - 22, tw, 18, 9, "#fff", OL, 1.5); c.fillStyle = /kurw|BÓBR|pierdol/i.test(bubble.txt) ? "#e0202e" : OL; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(bubble.txt, x + tw / 2, yb - 13); }
+  for (const q of partsP) if (q.txt) { c.globalAlpha = Math.min(1, q.life / 20); txt(q.txt, q.x, q.y, 11, q.col); c.globalAlpha = 1; }
   if (G.ready > 0 && !h.dead) txt(G.ready > 40 ? "Gotowy?" : "Dawaj!", 400, cy(9) - 1, 20, "#ffe45a");
   if (bannerP) txt(bannerP.txt, 400, 140, 44, "#ffe45a");
   c.restore();
   c.fillStyle = lgr(c, 0, 290, 0, H, ["#e0202e", "#a8141e"]); c.fillRect(0, 290, W, H - 290); c.fillStyle = "#fff"; c.fillRect(0, 290, W, 4);
   btnDrawP("gas", "💨", "Pups");
   for (let i = 0; i < 3; i++) { heartPath(c, OX + 26 + i * 24, 316, 2); c.fillStyle = i < G.lives ? lgr(c, 0, 305, 0, 325, ["#ff9ab6", "#e0202e"]) : "rgba(60,40,90,.6)"; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.stroke(); }
-  txt(String(G.score), OX + 104, 317, 17, "#fff", "left", "#7a0a14"); txt("Poziom " + G.lvl, OX + 20, 350, 13, "#fff", "left", "#7a0a14"); txt("👆 Przesuń palcem: ↑ ↓ ← →", 610, 329, 15, "#fff", "center", "#7a0a14");
+  txt(String(G.score), OX + 104, 317, 17, "#fff", "left", "#7a0a14"); txt("Poziom " + G.lvl, OX + 20, 350, 13, "#fff", "left", "#7a0a14"); if (barMsg && --barMsg.t <= 0) barMsg = null;
+  const who = bubble ? (bubble.who === "d" ? "Dino: " : bubble.who === "s" ? "Sandra: " : "Hubert: ") : "";
+  const bt = bubble ? who + bubble.txt : barMsg ? barMsg.txt : "👆 Przesuń palcem: ↑ ↓ ← →";
+  c.font = "900 16px system-ui, Arial"; const fs = Math.min(16, 16 * 245 / c.measureText(bt).width);
+  if (bubble || barMsg) pill(486, 306, 250, 44, 14, "#fff", OL, 2);
+  txt(bt, 611, 329, fs, bubble || barMsg ? (/kurw|pierdol/i.test(bt) ? "#e0202e" : OL) : "#fff", "center", bubble || barMsg ? null : "#7a0a14");
   pill(744, 306, 44, 44, 12, "rgba(255,255,255,.9)", OL, 2.5); txt("II", 766, 329, 16, OL, "center", null);
   if (paused) { c.fillStyle = "rgba(20,12,20,.72)"; c.fillRect(0, 0, W, H); txt("Pauza", 400, 80, 46); ["▶ Dalej", "↺ Od nowa", "⬅ Menu gry"].concat([]).forEach((l, i) => { pill(290, 120 + i * 58, 220, 46, 23, i == 3 ? "#ffe45a" : "#fff"); txt(l, 400, 144 + i * 58, i == 3 ? 17 : 20, OL, "center", null); }); }
 }

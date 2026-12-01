@@ -203,7 +203,9 @@ function drawKart(g, k, va, s, x, y) {
   if (k.hold && k.item && !k.shield) { const [hx, hy] = P(-14, 0, 2.5); g.save(); g.translate(hx, hy); g.scale(.42, .42); drawIcon(g, k.item.replace("3", ""), 0, 0, 1); g.restore(); }
   if (k.roul > 0 || k.showT > 0) { const [bx, by] = P(-2.5, 0, 21); const it = k.roul > 0 ? ITEMLIST[(k.roul >> 2) % ITEMLIST.length] : k.item; if (it) { const pop = k.roul > 0 ? 1 : 1 + Math.max(0, k.showT - 42) * .04;
       g.save(); g.translate(bx, by); g.scale(pop, pop); ell(g, 0, 0, 5, 5); g.fillStyle = "rgba(255,255,255,.92)"; g.fill(); g.strokeStyle = k.roul > 0 ? "#ffcf3a" : "#6ac83a"; g.lineWidth = .7; g.stroke(); g.beginPath(); g.moveTo(-1.2, 4.6); g.lineTo(0, 6.4); g.lineTo(1.2, 4.6); g.fillStyle = "rgba(255,255,255,.92)"; g.fill(); drawIcon(g, it, 0, 0, .28); g.restore(); } }
-  if (k.shield) { const n = k.shield; for (let i = 0; i < n; i++) { const a = frame * .12 + i / n * TAU, [px, py] = P(Math.cos(a) * 12, Math.sin(a) * 12, 4); drawPierog(g, px, py, .9, a); } }
+  if (k.shield) { const n = k.shield, ty = (k.item || "pierog").replace("3", ""); for (let i = 0; i < n; i++) { const a = frame * .12 + i / n * TAU, [px, py] = P(Math.cos(a) * 13, Math.sin(a) * 13, 4.5); g.save(); g.translate(px, py); g.scale(.36, .36); drawIcon(g, ty, 0, 0, 1); g.restore(); } }
+  if (k.thr) { const t = k.thr, u = 1 - t.t / t.T; const f = t.back ? -1 - u * 15 : 1 + u * 15, h = t.back ? 12 + Math.sin(u * PI) * 14 : 10 + Math.sin(u * PI) * 6; const [tx, ty] = P(f, 0, h);
+    g.save(); g.translate(tx, ty); g.rotate(u * 6); g.scale(.5, .5); drawIcon(g, t.it, 0, 0, 1); g.restore(); }
   g.restore();
 }
 function drawDriver(g, C, cs, sn, P) {
@@ -217,11 +219,13 @@ function drawDriver(g, C, cs, sn, P) {
   const [hx, hy] = P(-2.5, 0, 12.6); g.save(); g.translate(hx, hy); g.scale(.82, .82); headDraw(g, C, cs, sn); g.restore(); }
 function shadeK(h, k) { const [r, g, b] = hex2rgb(h); return "rgb(" + (r * k | 0) + "," + (g * k | 0) + "," + (b * k | 0) + ")"; }
 // ---------- Items
-const ITEMS = { pierog: "Pieróg", pierog3: "3 pierogi", ogorek: "Ogórek", kielbasa: "Kiełbasa", kielbasa3: "3 kiełbasy", kawa: "Kawa", paczek: "Pączek", bobr: "Bóbr", pups: "Pups-chmura", coin: "Złoty" };
+const ITEMS = { pierog: "Pieróg", pierog3: "3 pierogi", ogorek3: "3 ogórki", kawa3: "3 kawy", ogorek: "Ogórek", kielbasa: "Kiełbasa", kielbasa3: "3 kiełbasy", kawa: "Kawa", paczek: "Pączek", bobr: "Bóbr", pups: "Pups-chmura", coin: "Złoty" };
 function drawIcon(g, it, x, y, s) { g.save(); g.translate(x, y); g.scale(s, s);
   if (it === "pierog") drawPierog(g, 0, 2, 1.6, 0);
   else if (it === "pierog3") { drawPierog(g, -6, 4, 1.1, 0); drawPierog(g, 6, 4, 1.1, 0); drawPierog(g, 0, -3, 1.1, 0); }
   else if (it === "ogorek") drawCucumber(g, 0, 0, 1.3, -.4);
+  else if (it === "ogorek3") { for (let i = -1; i <= 1; i++) drawCucumber(g, i * 4, i * 3, .8, -.4); }
+  else if (it === "kawa3") { for (const [dx, dy] of [[-6, 4], [6, 4], [0, -4]]) drawCup(g, dx, dy, 0); }
   else if (it === "kielbasa") drawSausage(g, 0, 0, 1.7, -.3);
   else if (it === "kielbasa3") { for (let i = -1; i <= 1; i++) drawSausage(g, i * 5, i * 2, 1.1, -.3); }
   else if (it === "kawa") { g.scale(1.6, 1.6); drawCup(g, 0, 0, 0); }
@@ -249,29 +253,31 @@ function startRace(ti) {
 function lat(k) { const c = CL[k.idx]; return (k.x - c.x) * c.nx + (k.y - c.y) * c.ny; }
 function maxSpeed(k) { const base = BASE[opt.diff] * k.C.sp * (1 + k.coins * .006); let m = base; if (k.ai) { const pi = P1.idx + P1.lap * NC, ki = k.idx + k.lap * NC, gap = (pi - ki) / NC; m *= 1 + Math.max(-.08, Math.min(.12, gap * .35)) - (k.place === 1 && gap < -.2 ? .04 : 0); m *= .97 + opt.diff * .015; }
   if (k.boost > 0) m = base * 1.55; if (k.star > 0) m = Math.max(m, base * 1.35); if (k.shrink > 0) m *= .72; return m; }
-function hitKart(k, hard) { if (k.star > 0 || k.fall || k.spin > 0) return false; if (k.shield) { k.shield--; burst(k.x, k.y, 10, "#fff6d0"); return false; }
+function hitKart(k, hard) { if (k.star > 0 || k.fall || k.spin > 0) return false; if (k.shield) { k.shield--; k.n = k.shield; if (!k.n) { k.item = null; k.hold = false; } burst(k.x, k.y, 10, "#fff6d0"); return false; }
   k.spin = hard ? 70 : 50; k.v *= .35; k.drift = 0; k.dT = 0; k.boost = 0; if (hard) k.vz = 3.2; const lost = Math.min(k.coins, 3); k.coins -= lost;
   burst(k.x, k.y, 14, "#ffe45a"); if (k === P1) { say(pick(SAYK.hit), 2); shakeT = 10; tone(300, 80, .3, .1, "sawtooth"); } else { if (k.C.lines && Math.random() < .5 && dist2(k, P1) < 260 ** 2) say(pick(k.C.lines.hit), 1, k.C.voice); noise(.15, .08, 700); } return true; }
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 let shakeT = 0, smoke = [];
 function burst(x, y, n, col) { for (let i = 0; i < n; i++) fxs.push({ x, y, z: 4, vx: (Math.random() - .5) * 3, vy: (Math.random() - .5) * 3, vz: 1 + Math.random() * 2.5, life: 30, col }); }
 function rollItem(k) { const p = (k.place - 1) / Math.max(1, karts.length - 1), r = Math.random();
-  if (p < .2) return r < .45 ? "pierog" : r < .8 ? "ogorek" : r < .92 ? "pierog3" : "coin";
-  if (p < .6) return r < .25 ? "kawa" : r < .5 ? "kielbasa" : r < .7 ? "pierog3" : r < .85 ? "ogorek" : "pierog";
+  if (p < .2) return r < .4 ? "pierog" : r < .68 ? "ogorek" : r < .82 ? "ogorek3" : r < .92 ? "pierog3" : "coin";
+  if (p < .6) return r < .22 ? "kawa" : r < .44 ? "kielbasa" : r < .6 ? "pierog3" : r < .72 ? "kawa3" : r < .86 ? "ogorek3" : "pierog";
   return r < .22 ? "kielbasa3" : r < .42 ? "paczek" : r < .58 ? "kawa" : r < .7 ? "bobr" : r < .8 ? "pups" : "kielbasa"; }
-const THROW = { pierog: 1, pierog3: 1, ogorek: 1, kawa: 1 };
-function useItem(k, back) { const it = k.item; k.hold = false; if (!it || k.roul > 0 || k.fall) return; const c = Math.cos(k.a), s = Math.sin(k.a);
-  const spend = () => { k.n--; if (k.n <= 0) { k.item = null; k.shield = 0; } };
+const THROW = { pierog: 1, pierog3: 1, ogorek: 1, ogorek3: 1, kawa: 1, kawa3: 1 }, ORB = { pierog3: 1, ogorek3: 1, kawa3: 1 };
+function launch(k, it, back) { const c = Math.cos(k.a), s = Math.sin(k.a);
+  if (it === "pierog") { const d = back ? -1 : 1, sp = back ? 5 : k.v + 5; shots.push({ t: "pierog", x: k.x + c * 16 * d, y: k.y + s * 16 * d, vx: c * sp * d, vy: s * sp * d, idx: k.idx, own: k, life: 400, z: 9, zv: 1.2, z0: 2, arm: back ? 12 : 0 }); tone(500, 900, .15, .06, "triangle"); }
+  else if (it === "ogorek") { if (back) shots.push({ t: "ogorek", x: k.x - c * 14, y: k.y - s * 14, vx: 0, vy: 0, idx: k.idx, own: k, life: 2400, z: 10, zv: 1.5, z0: 0, arm: 20 }); else shots.push({ t: "ogorek", x: k.x + c * 14, y: k.y + s * 14, vx: c * (k.v + 3), vy: s * (k.v + 3), vz: 3.2, fly: 1, idx: k.idx, own: k, life: 2400, z: 6, arm: 40 }); noise(.08, .05, 1500); }
+  else if (it === "kawa" && back) { shots.push({ t: "pierog", skin: "kawa", x: k.x - c * 16, y: k.y - s * 16, vx: -c * 5.5, vy: -s * 5.5, idx: k.idx, own: k, life: 300, z: 9, zv: 1.2, z0: 3, arm: 12 }); tone(600, 1000, .2, .06, "triangle"); }
+  else if (it === "kawa") { const tgt = karts.filter(o => o.place === k.place - 1)[0]; shots.push({ t: "kawa", x: k.x + c * 16, y: k.y + s * 16, idx: k.idx, own: k, tgt, life: 500, z: 8, zv: .8, z0: 3, sp: 7.2 }); tone(600, 1000, .2, .06, "triangle"); } }
+function useItem(k, back) { const it = k.item; k.hold = false; if (!it || k.roul > 0 || k.fall || k.thr) return; const c = Math.cos(k.a), s = Math.sin(k.a);
+  const spend = () => { k.n--; if (k.n <= 0) { k.item = null; k.shield = 0; } else if (ORB[it]) k.shield = k.n; };
+  if (k !== P1 && k.C.lines && Math.random() < .3 && dist2(k, P1) < 300 ** 2) say(pick(k.C.lines.over), 1, k.C.voice);
+  if (THROW[it]) { const base = it.replace("3", ""); spend(); k.thr = { it: base, back: !!back, t: back ? 16 : 9, T: back ? 16 : 9 }; if (k === P1) noise(.06, .04, 2500); return; }
   if (it === "kielbasa" || it === "kielbasa3") { k.boost = 70; k.boostCol = "#ffb02a"; spend(); if (k === P1) { say(pick(SAYK.boost), 2); tone(300, 900, .3, .07, "sawtooth"); } }
-  else if (it === "pierog" || it === "pierog3") { const d = back ? -1 : 1, sp = back ? 5 : k.v + 5; shots.push({ t: "pierog", x: k.x + c * 16 * d, y: k.y + s * 16 * d, vx: c * sp * d, vy: s * sp * d, idx: k.idx, own: k, life: 400, z: 2, arm: back ? 12 : 0 }); spend(); if (it === "pierog3") k.shield = k.n; tone(500, 900, .15, .06, "triangle"); }
-  else if (it === "ogorek") { if (back) shots.push({ t: "ogorek", x: k.x - c * 14, y: k.y - s * 14, vx: 0, vy: 0, idx: k.idx, own: k, life: 2400, z: 0, arm: 20 }); else shots.push({ t: "ogorek", x: k.x + c * 14, y: k.y + s * 14, vx: c * (k.v + 3), vy: s * (k.v + 3), vz: 3.2, fly: 1, idx: k.idx, own: k, life: 2400, z: 4, arm: 40 }); spend(); noise(.08, .05, 1500); }
-  else if (it === "kawa" && back) { shots.push({ t: "pierog", skin: "kawa", x: k.x - c * 16, y: k.y - s * 16, vx: -c * 5.5, vy: -s * 5.5, idx: k.idx, own: k, life: 300, z: 3, arm: 12 }); spend(); tone(600, 1000, .2, .06, "triangle"); }
-  else if (it === "kawa") { const tgt = karts.filter(o => o.place === k.place - 1)[0]; shots.push({ t: "kawa", x: k.x + c * 16, y: k.y + s * 16, idx: k.idx, own: k, tgt, life: 500, z: 3, sp: 7.2 }); spend(); tone(600, 1000, .2, .06, "triangle"); }
   else if (it === "paczek") { k.star = 420; spend(); if (k === P1) { say("Pączek! Mniam!", 2); [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .1, .06, "square", i * .06)); } }
   else if (it === "bobr") { const tgt = karts.find(o => o.place === 1 && !o.fin); shots.push({ t: "bobr", x: k.x, y: k.y, idx: k.idx, own: k, tgt, life: 1200, z: 6, sp: 8.6 }); spend(); say("BÓBR KURWA!", 3); }
   else if (it === "pups") { spend(); sFart(); for (const o of karts) if (o !== k && o.place < k.place + 2 && o !== k) { if (o.star > 0) continue; o.shrink = 220; hitKart(o, false); } fxs.push({ t: "flash", life: 30 }); if (k === P1) say("Przepraszam!", 2); }
   else if (it === "coin") { k.coins = Math.min(10, k.coins + 2); spend(); sCoinK(); }
-  if (k !== P1 && k.C.lines && Math.random() < .3 && dist2(k, P1) < 300 ** 2) say(pick(k.C.lines.over), 1, k.C.voice);
 }
 const sCoinK = () => { tone(988, 988, .05, .045); tone(1319, 1319, .12, .045, "square", .05); };
 function physicsK(k, inp) {
@@ -313,8 +319,9 @@ function physicsK(k, inp) {
   // Kisten
   for (const b of boxes) if (b.t <= 0 && (b.x - k.x) ** 2 + (b.y - k.y) ** 2 < 15 ** 2 && k.z < 10) { b.t = 150; burst(b.x, b.y, 8, "#fff"); if (!k.item) { k.item = rollItem(k); k.n = k.item.endsWith("3") ? 3 : 1; k.roul = 60; k.useT = 40 + Math.random() * 200; if (k === P1) tone(700, 700, .05, .04); } }
   for (const o of coinsW) if (o.t <= 0 && (o.x - k.x) ** 2 + (o.y - k.y) ** 2 < 12 ** 2) { o.t = 600; if (k.coins < 10) k.coins++; if (k === P1) sCoinK(); }
-  if (k.roul > 0) { k.roul--; if (k === P1 && k.roul % 5 === 0) tone(500 + (k.roul % 10) * 40, 500, .03, .03); if (k.roul === 0) { k.showT = 50; if (k.item === "pierog3") k.shield = 3; } }
+  if (k.roul > 0) { k.roul--; if (k === P1 && k.roul % 5 === 0) tone(500 + (k.roul % 10) * 40, 500, .03, .03); if (k.roul === 0) { k.showT = 50; if (ORB[k.item]) k.shield = 3; } }
   if (k.showT > 0) k.showT--;
+  if (k.thr && --k.thr.t <= 0) { const t = k.thr; k.thr = null; launch(k, t.it, t.back); }
   if (inp.item && k.item && k.roul <= 0) { if (THROW[k.item] && !inp.now) k.hold = true; else useItem(k, inp.back); }
   if (inp.rel && k.hold) useItem(k, inp.back);
   if (k.hold && (!k.item || k.fall)) k.hold = false;
@@ -336,6 +343,7 @@ function aiInput(k) { const look = Math.min(30, 10 + Math.round(k.v * 3)), c = C
   return inp; }
 function updShotsK() {
   for (const sh of shots) { sh.life--; if (sh.arm > 0) sh.arm--;
+    if (sh.zv !== undefined) { sh.z += sh.zv; sh.zv -= .35; if (sh.z <= sh.z0) { sh.z = sh.z0; delete sh.zv; } }
     if (sh.fly) { sh.x += sh.vx; sh.y += sh.vy; sh.z += sh.vz; sh.vz -= .25; if (sh.z <= 0) { sh.z = 0; sh.fly = 0; sh.vx = sh.vy = 0; sh.arm = 0; noise(.05, .04, 1200); } continue; }
     if (sh.t === "pierog") { sh.x += sh.vx; sh.y += sh.vy; sh.idx = nearest(sh); const c = CL[sh.idx], L = (sh.x - c.x) * c.nx + (sh.y - c.y) * c.ny, lim = TR.w + TR.off - 4;
       if (Math.abs(L) > lim) { if (TR.out === "water" && Math.abs(L) > lim + 6) { sh.life = 0; continue; } const dn = sh.vx * c.nx + sh.vy * c.ny; sh.vx -= 2 * dn * c.nx; sh.vy -= 2 * dn * c.ny; sh.x -= c.nx * Math.sign(L) * 4; sh.y -= c.ny * Math.sign(L) * 4; tone(300, 200, .05, .03); } }
@@ -430,7 +438,7 @@ function drawWorldK() {
   for (const b of boxes) if (b.t <= 0) { const p = project(b.x, b.y); if (p && p.fz < 900) list.push({ p, f: () => drawCrate(c, p.x, p.y - (3 + Math.sin(frame * .1 + b.x) * 1.5) * p.s, p.s, frame * .05 + b.x) }); }
   for (const o of coinsW) if (o.t <= 0) { const p = project(o.x, o.y); if (p && p.fz < 700) list.push({ p, f: () => drawCoin(c, p.x, p.y - 6 * p.s, p.s * .9, frame * .1 + o.x) }); }
   for (const sh of shots) { const p = project(sh.x, sh.y); if (!p || p.fz > 900) continue; list.push({ p, f: () => { const y = p.y - (sh.z + 3) * p.s;
-    if (sh.t === "pierog" && sh.skin) { c.save(); c.translate(p.x, y); c.scale(p.s * .6, p.s * .6); drawCup(c, 0, 0, frame * .2); c.restore(); } else if (sh.t === "pierog") drawPierog(c, p.x, y, p.s * .55, frame * .3); else if (sh.t === "ogorek") drawCucumber(c, p.x, p.y - (2 + sh.z) * p.s, p.s * .5, frame * .02); else if (sh.t === "kawa") { c.save(); c.translate(p.x, y); c.scale(p.s * .6, p.s * .6); drawCup(c, 0, 0, frame * .2); c.restore(); } else if (sh.t === "bobr") drawBeaver(c, p.x, y - Math.abs(Math.sin(frame * .3)) * 4 * p.s, p.s * .6, 0); } }); }
+    if (sh.t === "pierog" && sh.skin) { c.save(); c.translate(p.x, y); c.scale(p.s * .85, p.s * .85); drawCup(c, 0, 0, frame * .2); c.restore(); } else if (sh.t === "pierog") drawPierog(c, p.x, y, p.s * .8, frame * .3); else if (sh.t === "ogorek") drawCucumber(c, p.x, p.y - (2 + sh.z) * p.s, p.s * .8, frame * .02); else if (sh.t === "kawa") { c.save(); c.translate(p.x, y); c.scale(p.s * .85, p.s * .85); drawCup(c, 0, 0, frame * .2); c.restore(); } else if (sh.t === "bobr") drawBeaver(c, p.x, y - Math.abs(Math.sin(frame * .3)) * 4 * p.s, p.s * .6, 0); } }); }
   for (const k of karts) { const p = project(k.x, k.y); if (!p || p.fz > 1000) continue; list.push({ p, f: () => drawKart(c, k, k.a - cam.a, p.s, p.x, p.y), k }); }
   for (const f of fxs) { if (f.t === "flash") continue; const p = project(f.x, f.y); if (!p) continue; list.push({ p, f: () => { c.globalAlpha = Math.min(1, f.life / 15); c.fillStyle = f.col; ell(c, p.x, p.y - f.z * p.s, 1.4 * p.s, 1.4 * p.s); c.fill(); c.globalAlpha = 1; } }); }
   for (const m of smoke) { const p = project(m.x, m.y); if (!p || p.fz > 500) continue; list.push({ p: { fz: p.fz + .5 }, f: () => { c.fillStyle = "rgba(" + m.col + "," + (m.a * m.life / m.max) + ")"; ell(c, p.x, p.y - m.z * p.s, m.r * p.s, m.r * p.s * .9); c.fill(); } }); }
@@ -441,7 +449,7 @@ function drawWorldK() {
 function drawPigeon(x, y, s) { c.save(); c.translate(x, y); c.scale(s * .8, s * .8); const fl = Math.sin(frame * .5) * 4; ell(c, 0, 0, 7, 5); c.fillStyle = "#9a9ab0"; c.fill(); c.strokeStyle = OL; c.lineWidth = .6; c.stroke(); for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(sd * 3, -2); c.lineTo(sd * 13, -4 - fl); c.lineTo(sd * 6, 2); c.closePath(); c.fillStyle = "#b8b8c8"; c.fill(); c.stroke(); } ell(c, 0, -6, 3.4, 3.4); c.fillStyle = "#7a7a96"; c.fill(); c.stroke(); c.fillStyle = "#ffb02a"; c.beginPath(); c.moveTo(-1, -5); c.lineTo(0, -2.6); c.lineTo(1, -5); c.fill(); c.strokeStyle = "#ccc"; c.beginPath(); c.moveTo(0, 4); c.lineTo(0, 16); c.stroke(); c.restore(); }
 function txtK(s, x, y, size, col = "#fff", al = "center", ol = OL) { c.font = "900 " + size + "px system-ui, Roboto, Arial, sans-serif"; c.textAlign = al; c.textBaseline = "middle"; c.lineJoin = "round"; if (ol) { c.lineWidth = size / 4; c.strokeStyle = ol; c.strokeText(s, x, y); } c.fillStyle = col; c.fillText(s, x, y); }
 function pillK(x, y, w, h, r, fill, stroke = OL, lw = 3) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); } }
-const ITEMLIST = ["pierog", "ogorek", "kielbasa", "kawa", "paczek", "bobr", "pups", "pierog3"];
+const ITEMLIST = ["pierog", "ogorek", "kielbasa", "kawa", "paczek", "bobr", "pups", "pierog3", "ogorek3", "kawa3"];
 function hudK() {
   pillK(10, 8, 70, 60, 14, "rgba(255,255,255,.88)", OL, 3); c.save(); c.beginPath(); c.roundRect(10, 8, 70, 60, 14); c.clip();
   if (P1.item) { const it = P1.roul > 0 ? ITEMLIST[(P1.roul >> 2) % ITEMLIST.length] : P1.item; drawIcon(c, it.replace("3", P1.roul > 0 ? "3" : "") === it ? it : it, 45, 38, 1.9); if (P1.n > 1 && P1.roul <= 0) txtK("×" + P1.n, 70, 58, 13, "#fff"); }

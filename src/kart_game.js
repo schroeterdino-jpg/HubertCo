@@ -2,7 +2,7 @@
 const SAVEK = "hubert-kart";
 let opt = { tilt: false, inv: false, diff: 1, best: 0 }; try { Object.assign(opt, JSON.parse(localStorage.getItem(SAVEK)) || {}); } catch (e) { }
 const saveOpt = () => { try { localStorage.setItem(SAVEK, JSON.stringify(opt)); } catch (e) { } };
-const PI = Math.PI, TAU = PI * 2, HOR = 95, GH = WH - HOR, FOC = 330, TS = 2048, RW = 400, RH = 98;
+const PI = Math.PI, TAU = PI * 2, HOR = 95, GH = WH - HOR, FOC = 330, TS = 2048, RW = 800, RH = 195;
 let frame = 0, mode = "title", paused = false, modeT = 0;
 const SAYK = {
   start: ["Dawaj, dawaj!", "No to jedziemy!", "Polska gurom!"], boost: ["Turbo!", "Jazda!", "Szybciej!"], hit: ["Kurwa!", "Ja pierdolę!", "Kurwa mać!", "Auć!"],
@@ -41,7 +41,7 @@ const THC = {
   kanal: { sky: ["#ff9a5a", "#ffcf8a", "#ffe8c0"], bg: "#3a7ab0", offr: "#d8c88a", road: "#8a6a5a", curb: ["#e0202e", "#ffffff"], haze: "#ffe0b8", wall: "#8a5a32" },
   zamek: { sky: ["#0a0a2a", "#2a2a5a", "#4a3a6a"], bg: "#1a3a6a", offr: "#3a5a3a", road: "#5a5a6a", curb: ["#ffcf3a", "#3a2a5a"], haze: "#3a3a6a", wall: "#5a4a6a" },
 };
-let TR = null, CL = [], NC = 0, tex = null, TEX_OUT = 0, decos = [], boxes = [], coinsW = [], pads = [], ramps = [], mapC = null, panC = null;
+let TR = null, CL = [], NC = 0, tex = null, tex1 = null, tex2 = null, TEX_OUT = 0, decos = [], boxes = [], coinsW = [], pads = [], ramps = [], mapC = null, panC = null;
 function cr(p0, p1, p2, p3, t) { const t2 = t * t, t3 = t2 * t; return [0, 1].map(i => .5 * (2 * p1[i] + (-p0[i] + p2[i]) * t + (2 * p0[i] - 5 * p1[i] + 4 * p2[i] - p3[i]) * t2 + (-p0[i] + 3 * p1[i] - 3 * p2[i] + p3[i]) * t3)); }
 function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 const pack = hex => { const n = parseInt(hex.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
@@ -56,13 +56,14 @@ function buildTrack(ti) {
   const th = THC[TR.th]; TEX_OUT = pack(TR.out === "water" ? th.bg : th.bg);
   const cc = mkC(TS, TS), g = cc.getContext("2d"); g.fillStyle = th.bg; g.fillRect(0, 0, TS, TS); g.lineJoin = "round"; g.lineCap = "round";
   const path = () => { g.beginPath(); g.moveTo(CL[0].x, CL[0].y); for (let i = 1; i < NC; i++) g.lineTo(CL[i].x, CL[i].y); g.closePath(); };
-  if (TR.th === "laka") for (let i = 0; i < 2500; i++) { g.fillStyle = ["#ffe45a", "#ffffff", "#ff8ab8", "#4aa840"][i % 4]; g.beginPath(); g.arc(rnd(i) * TS, rnd(i + 9000) * TS, 2 + rnd(i + 3) * 3, 0, TAU); g.fill(); }
+  if (TR.th === "laka" || TR.th === "zamek") { g.fillStyle = "rgba(255,255,255,.07)"; for (let x = -TS; x < TS * 2; x += 96) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 48, 0); g.lineTo(x + 48 + TS * .6, TS); g.lineTo(x + TS * .6, TS); g.fill(); } }
+  if (TR.th === "laka") for (let i = 0; i < 1600; i++) { g.fillStyle = ["#ffe45a", "#ffffff", "#ff8ab8", "#4aa840"][i % 4]; g.beginPath(); g.arc(rnd(i) * TS, rnd(i + 9000) * TS, 2 + rnd(i + 3) * 3, 0, TAU); g.fill(); }
   if (TR.out === "water") { g.strokeStyle = "rgba(255,255,255,.18)"; g.lineWidth = 3; for (let i = 0; i < 900; i++) { const x = rnd(i) * TS, y = rnd(i + 5000) * TS; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 10, y - 4, x + 20, y); g.stroke(); } }
   if (TR.th === "mag") { g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 3; for (let x = 0; x < TS; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, TS); g.stroke(); g.beginPath(); g.moveTo(0, x); g.lineTo(TS, x); g.stroke(); } }
   path(); g.strokeStyle = th.wall; g.lineWidth = 2 * (TR.w + TR.off) + 14; g.stroke();
   path(); g.strokeStyle = th.offr; g.lineWidth = 2 * (TR.w + TR.off); g.stroke();
   path(); g.lineWidth = 2 * TR.w + 12; g.setLineDash([16, 16]); g.strokeStyle = th.curb[0]; g.stroke(); g.lineDashOffset = 16; g.strokeStyle = th.curb[1]; g.stroke(); g.setLineDash([]); g.lineDashOffset = 0;
-  path(); g.strokeStyle = th.road; g.lineWidth = 2 * TR.w; g.stroke();
+  path(); g.strokeStyle = "#f4f4f4"; g.lineWidth = 2 * TR.w; g.stroke(); path(); g.strokeStyle = th.road; g.lineWidth = 2 * TR.w - 8; g.stroke();
   path(); g.setLineDash([22, 26]); g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 3; g.stroke(); g.setLineDash([]);
   const at = (f) => CL[Math.floor(((f % 1) + 1) % 1 * NC)];
   const quad = (c, f0, f1, l0, l1, fill) => { g.beginPath(); for (const [f, l] of [[f0, l0], [f1, l0], [f1, l1], [f0, l1]]) g.lineTo(c.x + c.tx * f + c.nx * l, c.y + c.ty * f + c.ny * l); g.closePath(); g.fillStyle = fill; g.fill(); };
@@ -73,7 +74,9 @@ function buildTrack(ti) {
   boxes = []; for (const f of TR.boxes) { const i = Math.floor(f * NC); for (let k = -1.5; k <= 1.5; k++) { const c = CL[i]; boxes.push({ x: c.x + c.nx * k * TR.w * .42, y: c.y + c.ny * k * TR.w * .42, t: 0, i }); } }
   coinsW = []; for (const [f, l] of TR.coins) for (let k = 0; k < 5; k++) { const i = (Math.floor(f * NC) + k * 6) % NC, c = CL[i]; coinsW.push({ x: c.x + c.nx * l * TR.w, y: c.y + c.ny * l * TR.w, t: 0 }); }
   const id = g.getImageData(0, 0, TS, TS); tex = new Uint32Array(id.data.buffer);
-  for (let i = 0; i < tex.length; i++) { const n = ((i * 2654435761) >>> 27) - 16, v = tex[i]; let r = (v & 255) + n, gg = (v >> 8 & 255) + n, b = (v >> 16 & 255) + n; r = r < 0 ? 0 : r > 255 ? 255 : r; gg = gg < 0 ? 0 : gg > 255 ? 255 : gg; b = b < 0 ? 0 : b > 255 ? 255 : b; tex[i] = (255 << 24 | b << 16 | gg << 8 | r) >>> 0; }
+  for (let i = 0; i < tex.length; i++) { const n = ((i * 2654435761) >>> 28) - 8, v = tex[i]; let r = (v & 255) + n, gg = (v >> 8 & 255) + n, b = (v >> 16 & 255) + n; r = r < 0 ? 0 : r > 255 ? 255 : r; gg = gg < 0 ? 0 : gg > 255 ? 255 : gg; b = b < 0 ? 0 : b > 255 ? 255 : b; tex[i] = (255 << 24 | b << 16 | gg << 8 | r) >>> 0; }
+  const mip = (src, S) => { const H2 = S >> 1, o = new Uint32Array(H2 * H2); for (let y = 0; y < H2; y++) for (let x = 0; x < H2; x++) { const i0 = (y * 2) * S + x * 2; let r = 0, gg = 0, b = 0; for (const q of [i0, i0 + 1, i0 + S, i0 + S + 1]) { const v = src[q]; r += v & 255; gg += v >> 8 & 255; b += v >> 16 & 255; } o[y * H2 + x] = (255 << 24 | (b >> 2) << 16 | (gg >> 2) << 8 | (r >> 2)) >>> 0; } return o; };
+  tex1 = mip(tex, TS); tex2 = mip(tex1, TS >> 1);
   // Deko
   decos = []; const kinds = { laka: ["tree", "sun", "birch", "flag", "tree"], mag: ["rack", "rack", "pallet", "sign", "rack"], kanal: ["lamp", "reed", "tree", "house", "reed"], zamek: ["pine", "torch", "tower", "pine", "torch"] }[TR.th];
   for (let i = 0; i < NC; i += 9) for (const side of [-1, 1]) { if (rnd(i * 3 + side) < .35) continue; const c = CL[i], d = TR.w + TR.off + 22 + rnd(i + side * 7) * (TR.th === "mag" ? 10 : 90), x = c.x + c.nx * side * d, y = c.y + c.ny * side * d;
@@ -128,36 +131,91 @@ function headDraw(g, C, cs, sn) { const front = -cs, fx = sn * 1.5, R = 3;
     g.strokeStyle = OL; g.lineWidth = .25; g.beginPath(); g.moveTo(fx - .9, 1.3); g.quadraticCurveTo(fx, 1.9, fx + .9, 1.3); g.stroke(); g.globalAlpha = 1; }
   else if (C.glasses) { g.strokeStyle = "#111"; g.lineWidth = .25; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * R * .98, -.6); g.lineTo(s * R * .6, -.3); g.stroke(); } }
 }
+// 3D-Kart-Modell (kleine Flächen, sortiert, schattiert)
+const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+function boxM(L, f0, f1, r0, r1, h0, h1, c) { const q = (p, n) => L.push({ p, n, c });
+  q([[f1, r0, h0], [f1, r1, h0], [f1, r1, h1], [f1, r0, h1]], [1, 0, 0]); q([[f0, r1, h0], [f0, r0, h0], [f0, r0, h1], [f0, r1, h1]], [-1, 0, 0]);
+  q([[f0, r1, h0], [f1, r1, h0], [f1, r1, h1], [f0, r1, h1]], [0, 1, 0]); q([[f1, r0, h0], [f0, r0, h0], [f0, r0, h1], [f1, r0, h1]], [0, -1, 0]);
+  q([[f0, r0, h1], [f0, r1, h1], [f1, r1, h1], [f1, r0, h1]], [0, 0, 1]); }
+function cylM(L, f, r, h, rad, w, c, rim) { const N = 12, ra = r - w / 2, rb = r + w / 2, out = r > 0 ? rb : ra, cap = [];
+  for (let i = 0; i < N; i++) { const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, am = (a0 + a1) / 2; L.push({ p: [[f + Math.cos(a0) * rad, ra, h + Math.sin(a0) * rad], [f + Math.cos(a1) * rad, ra, h + Math.sin(a1) * rad], [f + Math.cos(a1) * rad, rb, h + Math.sin(a1) * rad], [f + Math.cos(a0) * rad, rb, h + Math.sin(a0) * rad]], n: [Math.cos(am), 0, Math.sin(am)], c }); cap.push([f + Math.cos(a0) * rad * .98, out, h + Math.sin(a0) * rad * .98]); }
+  L.push({ p: cap, n: [0, Math.sign(r), 0], c: "#2a2a30", ol: 1 }); const hub = cap.map(([cf, cr2, ch]) => [f + (cf - f) * .55, out + Math.sign(r) * .05, h + (ch - h) * .55]); L.push({ p: hub, n: [0, Math.sign(r), 0], c: rim }); }
+const KMOD = {};
+function loft(L, secs, colFn, M = 10) {
+  const ring = (S) => { const pts = []; for (let k = 0; k <= M; k++) { const t = -.2 + (PI + .4) * k / M, ct = Math.cos(t), st = Math.max(0, Math.sin(t)); pts.push([S.f, S.w * Math.sign(ct) * Math.pow(Math.abs(ct), .55), S.h0 + (S.h1 - S.h0) * Math.pow(st, .5)]); } return pts; };
+  const R = secs.map(ring);
+  for (let i = 0; i < R.length - 1; i++) for (let k = 0; k < M; k++) { const A = R[i], B = R[i + 1], p = [A[k], A[k + 1], B[k + 1], B[k]];
+    const u = [B[k][0] - A[k][0], B[k][1] - A[k][1], B[k][2] - A[k][2]], v = [A[k + 1][0] - A[k][0], A[k + 1][1] - A[k][1], A[k + 1][2] - A[k][2]];
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const m = p.reduce((a, q) => [a[0] + q[0] / 4, a[1] + q[1] / 4, a[2] + q[2] / 4], [0, 0, 0]);
+    const cz = (secs[i].h0 + secs[i].h1) / 2 - 1; if (n[1] * m[1] + n[2] * (m[2] - cz) + n[0] * 0 < 0) n = n.map(x => -x); const l = Math.hypot(...n) || 1; n = n.map(x => x / l);
+    L.push({ p, n, c: colFn(m[0], m[1], m[2], i, k), smooth: 1 }); }
+  const cap = (Rg, dir, c) => L.push({ p: dir > 0 ? Rg.slice() : Rg.slice().reverse(), n: [dir, 0, 0], c });
+  cap(R[R.length - 1], 1, colFn(secs[secs.length - 1].f, 0, 0, -1, -1)); cap(R[0], -1, colFn(secs[0].f, 0, 0, -2, -2)); }
+const hsh = (a, b) => { const x = Math.sin(a * 91.7 + b * 47.3) * 9137.1; return x - Math.floor(x); };
+function kartModel(C) { if (KMOD[C.id]) return KMOD[C.id]; const L = [], A = [], id = C.id;
+  boxM(L, -9, 8.5, -4.4, 4.4, 1, 1.9, "#2a2a32");
+  boxM(L, -9.4, -5.6, -2.6, 2.6, 1.8, 4.4, "#7a7a88"); for (const sd of [-1.5, 1.5]) cylM(L, -9.9, sd, 4, .6, .1, "#9a9aa8", "#1a1a1a");
+  const rim = { h: "#e0202e", t: "#ffffff", s: "#ff8a2a", m: "#3a7ad0", d: "#ffcf3a", b: "#c8945a" }[id];
+  for (const [f, r, rad, w] of [[-6.6, -6.9, 2.7, 2.8], [-6.6, 6.9, 2.7, 2.8], [6.4, -6.2, 2.1, 2.1], [6.4, 6.2, 2.1, 2.1]]) cylM(L, f, r, rad, rad, w, "#1e1e26", rim);
+  const sec = (arr) => arr.map(([f, w, h0, h1]) => ({ f, w, h0, h1 }));
+  if (id === "h") { loft(L, sec([[-8.8, 4.2, 1.6, 3.4], [-5, 5.8, 1.4, 4.2], [0, 5.6, 1.4, 4.4], [4.5, 4.4, 1.4, 3.8], [8.5, 3.2, 1.5, 3], [10.8, 1.8, 1.7, 2.4]]), (f, r, h, i, k) => k < 0 ? "#e0202e" : h > 3 ? (Math.abs(r) < .9 && f > -5 ? "#e0202e" : "#ffffff") : "#e0202e");
+    A.push({ p: [-9, 3.4, 5], f: (g, x, y, cs, sn) => { g.strokeStyle = "#444"; g.lineWidth = .25; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 9); g.stroke(); const wv = Math.sin(frame * .3) * .6; g.fillStyle = "#fff"; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x - 4 * sn - .1 + wv, y - 9.2); g.lineTo(x - 4 * sn + wv, y - 7.6); g.lineTo(x, y - 7.6); g.fill(); g.fillStyle = "#e0202e"; g.beginPath(); g.moveTo(x, y - 7.6); g.lineTo(x - 4 * sn + wv, y - 7.6); g.lineTo(x - 4 * sn + wv * 1.2, y - 6.1); g.lineTo(x, y - 6.2); g.fill(); } }); }
+  if (id === "t") { loft(L, sec([[-8.8, 4.6, 1.6, 4], [-5, 6.2, 1.4, 5], [0, 6, 1.4, 5.2], [4.5, 5, 1.4, 4.4], [8.5, 3.6, 1.5, 3.4], [10.6, 2, 1.7, 2.6]]), (f, r, h, i, k) => (k >= 0 && hsh(i * 3 + 1, k) < .18 && h > 2.4) ? "#ffffff" : h < 2 ? "#c8326a" : "#ff7ab0");
+    A.push({ p: [-9.6, 0, 7.2], f: (g, x, y, cs) => { if (cs < -.2) return; g.save(); g.translate(x, y); g.scale(Math.max(.25, cs) * 1.4, 1.4); heartPath(g, 0, -1.5, .45); g.fillStyle = "#ff3a7a"; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = .3; g.stroke(); g.restore(); } }); }
+  if (id === "s") { loft(L, sec([[-8.8, 4, 1.6, 3.2], [-5, 5.4, 1.4, 3.8], [0, 5.2, 1.4, 3.9], [5, 4, 1.4, 3.2], [9, 2.8, 1.5, 2.6], [11.4, 1.4, 1.7, 2.1]]), (f, r, h, i, k) => { if (k < 0) return "#ff8a2a"; const fl = f + Math.sin(Math.abs(r) * 1.7) * 2.2; return fl > 6 ? "#ffcf3a" : fl > 3 ? "#ff8a2a" : fl > 1 && h > 2.4 ? "#e0402a" : h < 2 ? "#22222c" : "#4a4a5e"; });
+    A.push({ p: [-9.8, 0, 6.2], f: (g, x, y) => { g.save(); g.translate(x, y); g.scale(1.3, 1.3); drawCup(g, 0, 0, 0); g.restore(); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = .3; for (let i = 0; i < 2; i++) { const t = (frame * .02 + i * .5) % 1; g.globalAlpha = 1 - t; g.beginPath(); g.moveTo(x - .5 + i, y - 2 - t * 4); g.quadraticCurveTo(x + .8 + i, y - 3.5 - t * 4, x - .3 + i, y - 5 - t * 4); g.stroke(); } g.globalAlpha = 1; } }); }
+  if (id === "m") { loft(L, sec([[-8.8, 4.4, 1.6, 3.6], [-5, 5.8, 1.4, 4.3], [0, 5.6, 1.4, 4.5], [4.5, 4.6, 1.4, 3.9], [8.5, 3.4, 1.5, 3.1], [10.8, 2, 1.7, 2.5]]), (f, r, h, i, k) => k < 0 ? "#3a7ad0" : f > 7.5 ? "#3a7ad0" : (hsh(i + 7, k * 2) < .22 && h > 2) ? "#1e1e26" : h < 1.9 ? "#9ab8d8" : "#ffffff");
+    boxM(L, -10.6, -7.4, -2.2, 2.2, 4.4, 9.6, "#ffffff"); L.push({ p: [[-10.6, -2.2, 9.6], [-10.6, 2.2, 9.6], [-9, 2.2, 11.4], [-9, -2.2, 11.4]], n: [-.75, 0, .66], c: "#3a7ad0" }); L.push({ p: [[-9, -2.2, 11.4], [-9, 2.2, 11.4], [-7.4, 2.2, 9.6], [-7.4, -2.2, 9.6]], n: [.75, 0, .66], c: "#5a9ae8" });
+    A.push({ p: [-10.7, 0, 7.4], f: (g, x, y, cs) => { if (cs < .2) return; g.save(); g.translate(x, y); g.scale(cs, 1); g.fillStyle = "#3a7ad0"; g.font = "900 1.5px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("MILK", 0, 0); g.restore(); } }); }
+  if (id === "d") { boxM(L, -8.6, 9, -5, 5, 1.6, 4.6, "#ffcf3a"); for (let q = 0; q < 6; q++) boxM(L, 9, 9.3, -5 + q * 10 / 6, -5 + (q + 1) * 10 / 6, 1.6, 4.6, q % 2 ? "#1e1e26" : "#ffcf3a");
+    for (const r of [-3.4, 3.4]) boxM(L, 9.4, 10.2, r - .4, r + .4, 1.2, 13, "#3a3a44"); boxM(L, 9.4, 10.2, -3.8, 3.8, 11.6, 12.4, "#3a3a44"); for (const r of [-2.2, 2.2]) { boxM(L, 10.2, 16.5, r - .5, r + .5, 1.1, 1.6, "#5a5a66"); boxM(L, 10.2, 10.8, r - .5, r + .5, 1.1, 5, "#5a5a66"); }
+    for (const [f, r] of [[-7.8, -4.4], [-7.8, 4.4], [3.6, -4.4], [3.6, 4.4]]) boxM(L, f - .3, f + .3, r - .3, r + .3, 4.6, 16, "#2a2a32"); boxM(L, -8.2, 4, -4.8, -4, 15.6, 16.2, "#2a2a32"); boxM(L, -8.2, 4, 4, 4.8, 15.6, 16.2, "#2a2a32"); boxM(L, -8.2, -7.4, -4.8, 4.8, 15.6, 16.2, "#2a2a32"); boxM(L, 3.2, 4, -4.8, 4.8, 15.6, 16.2, "#2a2a32");
+    A.push({ p: [-2, 0, 16.8], f: (g, x, y) => { const on = frame % 30 < 15; ell(g, x, y - .6, 1, 1); g.fillStyle = on ? "#ffb02a" : "#a85a10"; g.fill(); g.strokeStyle = OL; g.lineWidth = .2; g.stroke(); if (on) { g.globalAlpha = .3; ell(g, x, y - .6, 3, 3); g.fill(); g.globalAlpha = 1; } } }); }
+  if (id === "b") { const sc = []; for (let f = -9; f <= 10.6; f += 2.2) sc.push([f, f > 8 ? 4.2 : 5.2, 1.3, f > 8 ? 4.4 : 5]); loft(L, sec(sc), (f, r, h, i, k) => k < 0 ? "#e8c890" : (i % 2 ? "#8a5a32" : "#7a4a28"));
+    L.push({ p: [[-9, -2.4, 2.6], [-9, 2.4, 2.6], [-15, 2.8, 1.6], [-15, -2.8, 1.6]], n: [0, 0, 1], c: "#4a2a14" }); L.push({ p: [[-15, -2.8, 1.6], [-15, 2.8, 1.6], [-9, 2.4, 2.6], [-9, -2.4, 2.6]], n: [0, 0, -1], c: "#3a2010" });
+    A.push({ p: [10.8, 0, 3.2], f: (g, x, y, cs, sn) => { if (cs > -.2) return; g.strokeStyle = "#a8743a"; g.lineWidth = .25; for (let r = 1; r < 4; r++) { ell(g, x, y, r * Math.max(.2, Math.abs(sn) < .9 ? -cs : .2), r * .8); g.stroke(); } } }); }
+  boxM(L, -5.6, -4.4, -2.6, 2.6, 3.4, 7, id === "h" ? "#e0202e" : id === "t" ? "#c8326a" : id === "s" ? "#2a2a36" : id === "m" ? "#3a7ad0" : id === "d" ? "#2a2a32" : "#5a3a20");
+  for (const F of L) F.rgb = hex2rgb(F.c);
+  return (KMOD[id] = { L, A }); }
 function drawKart(g, k, va, s, x, y) {
   const C = k.C; g.save(); g.translate(x, y); g.scale(s, s);
-  g.fillStyle = "rgba(0,0,0,.32)"; ell(g, 0, 0, 9, 2.4); g.fill();
+  g.fillStyle = "rgba(0,0,0,.3)"; ell(g, 0, .3, 10, 3); g.fill();
   g.translate(0, -k.z - (k.hop || 0)); if (k.shrink > 0) g.scale(.62, .62);
-  if (k.spin > 0) va += k.spin * .45; if (k.star > 0 && frame % 6 < 3) g.globalAlpha = .85;
-  const cs = Math.cos(va), sn = Math.sin(va), P = (f, r, h) => [r * cs + f * sn, -(f * cs - r * sn) * .32 - h];
-  const poly = (pts, fill) => { g.beginPath(); for (const p of pts) g.lineTo(...P(...p)); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = OL; g.lineWidth = .3; g.stroke(); };
-  const wheels = [[6, -5.3], [6, 5.3], [-6, -5.8], [-6, 5.8]].map(([f, r]) => ({ f, r, d: f * cs - r * sn }));
-  const wheel = w => { const [px, py] = P(w.f, w.r, 1.9); ell(g, px, py, .9 + 1.1 * Math.abs(sn), 1.9); g.fillStyle = "#1a1a22"; g.fill(); g.strokeStyle = OL; g.lineWidth = .3; g.stroke(); ell(g, px + sn * .3, py, .5 * Math.abs(sn) + .2, .9); g.fillStyle = "#c8c8d0"; g.fill(); };
-  wheels.filter(w => w.d > 0).forEach(wheel);
-  poly([[9, -4.6, 1.4], [9, 4.6, 1.4], [-8.5, 5.2, 1.4], [-8.5, -5.2, 1.4]], "#2a2a32");
-  poly([[9, -4.2, 3.4], [9, 4.2, 3.4], [-8, 4.8, 3.6], [-8, -4.8, 3.6]], C.kart[0]);
-  poly([[10.5, -3, 2.2], [10.5, 3, 2.2], [8.5, 3.6, 3.6], [8.5, -3.6, 3.6]], C.kart[1]);
-  const seat = () => { poly([[-4, -3.2, 3.6], [-4, 3.2, 3.6], [-4.5, 3, 9.5], [-4.5, -3, 9.5]], C.kart[1]); if (cs > .3) { const [tx, ty] = P(-4.3, 0, 6.6); g.save(); g.translate(tx, ty); g.scale(Math.max(.2, cs), 1); g.fillStyle = "#fff"; g.font = "900 2px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(C.id === "h" ? "PL" : C.name.slice(0, 2), 0, 0); g.restore(); } };
-  const driver = () => {
-    const [bx, by] = P(-1, 0, 7); ell(g, bx, by, 3.3 * (.7 + .3 * Math.abs(cs)), 3.6); g.fillStyle = C.shirt; g.fill(); g.strokeStyle = OL; g.lineWidth = .25; g.stroke();
-    if (cs > .4 && C.id === "h") { g.fillStyle = "#e0202e"; g.fillRect(bx - 3, by - .4, 6 * (.7 + .3 * cs), .9); }
-    if (cs > .4) { g.fillStyle = C.milk ? "#3a7ad0" : C.id === "h" ? "#e0202e" : "rgba(255,255,255,.8)"; g.font = "900 1.4px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(C.back, bx, by - 1.7); }
-    if (cs < -.3) { g.textAlign = "center"; g.textBaseline = "middle"; if (C.milk) { g.fillStyle = "#3a7ad0"; g.font = "900 1.05px Arial"; g.fillText("WE ♥", bx + sn, by - 1.1); g.fillText("MILK", bx + sn, by + .2); } else if (C.id === "h") { g.fillStyle = "#e0202e"; g.font = "900 1.1px Arial"; g.fillText("POLSKA", bx + sn, by - .8); } }
-    for (const r of [-1, 1]) { const [sx, sy] = P(-1, r * 2.6, 9), [hx, hy] = P(3.6, r * 1.6, 7.6); g.strokeStyle = C.tattoo ? C.skin : C.shirt; g.lineWidth = 1.5; g.lineCap = "round"; g.beginPath(); g.moveTo(sx, sy); g.lineTo(hx, hy); g.stroke(); ell(g, hx, hy, .8, .8); g.fillStyle = C.skin; g.fill(); }
-    const [hx, hy] = P(-.8, 0, 12.3); g.save(); g.translate(hx, hy); headDraw(g, C, cs, sn); g.restore(); };
-  const wheelS = () => { const [wx, wy] = P(3.8, 0, 7); g.strokeStyle = "#222"; g.lineWidth = .5; ell(g, wx, wy, 1.8 * Math.max(.3, Math.abs(cs)), 1); g.stroke(); };
-  if (cs > 0) { wheelS(); driver(); seat(); } else { seat(); driver(); wheelS(); }
-  wheels.filter(w => w.d <= 0).forEach(wheel);
-  if (k.boost > 0) for (const r of [-2.2, 2.2]) { const [px, py] = P(-9.5, r, 2.6); const fl = 2 + Math.random() * 2; g.fillStyle = k.boostCol || "#ffb02a"; ell(g, px, py, 1.4, 1.4 + fl * cs * .5); g.fill(); g.fillStyle = "#fff8a0"; ell(g, px, py, .7, .7); g.fill(); }
-  if (k.drift && k.dlvl > 0 && !k.z) { const col = ["", "#5ac8ff", "#ff9a2a", "#d86aff"][k.dlvl]; for (const r of [-5.8, 5.8]) { const [px, py] = P(-7, r, .5); for (let i = 0; i < 3; i++) { g.fillStyle = col; star5(g, px + (Math.random() - .5) * 3, py - Math.random() * 2, .9, .35, Math.random()); g.fill(); } } }
-  if (k.star > 0) { g.globalAlpha = .35 + .2 * Math.sin(frame * .4); g.fillStyle = ["#ffe45a", "#ff8ab8", "#7ad0ff"][(frame >> 2) % 3]; ell(g, 0, -7, 12, 10); g.fill(); g.globalAlpha = 1; }
-  if (k.shield) { const n = k.shield; for (let i = 0; i < n; i++) { const a = frame * .12 + i / n * TAU, [px, py] = P(Math.cos(a) * 11, Math.sin(a) * 11, 4); drawPierog(g, px, py, .9, a); } }
+  if (k.spin > 0) va += k.spin * .45;
+  const cs = Math.cos(va), sn = Math.sin(va), KP = .42, P = (f, r, h) => [r * cs + f * sn, -(f * cs - r * sn) * KP - h], dep = (f, r, h) => f * cs - r * sn - h * .35;
+  const tc = [-cs * .92, sn * .92, .42], lt = [-cs * .55 - sn * .45, sn * .55 - cs * .45, .75], ll = Math.hypot(...lt);
+  const items = [];
+  const MD = kartModel(C); for (const a of MD.A) items.push({ d: dep(...a.p), at: a });
+  for (const F of MD.L) { const n = F.n; if (n[0] * tc[0] + n[1] * tc[1] + n[2] * tc[2] <= 0.01) continue; let d = 0; for (const p of F.p) d += dep(...p); d /= F.p.length;
+    const br = .58 + .5 * Math.max(0, (n[0] * lt[0] + n[1] * lt[1] + n[2] * lt[2]) / ll); items.push({ d, F, br }); }
+  items.push({ d: dep(-3, 0, 7), drv: 1 }); items.push({ d: dep(3.4, 0, 6.2), whl: 1 });
+  items.sort((a, b) => b.d - a.d);
+  g.lineJoin = "round";
+  for (const it of items) {
+    if (it.F) { const F = it.F, [r, gg, b] = F.rgb, k2 = it.br; g.beginPath(); for (const p of F.p) g.lineTo(...P(...p)); g.closePath(); const col = "rgb(" + Math.min(255, r * k2 | 0) + "," + Math.min(255, gg * k2 | 0) + "," + Math.min(255, b * k2 | 0) + ")"; g.fillStyle = col; g.fill(); if (F.smooth) { g.strokeStyle = col; g.lineWidth = .08; } else { g.strokeStyle = "rgba(20,10,20,.5)"; g.lineWidth = .1; } g.stroke(); }
+    else if (it.at) { const [ax, ay] = P(...it.at.p); it.at.f(g, ax, ay, cs, sn); }
+    else if (it.whl) { const [wx, wy] = P(3.4, 0, 6.2); g.strokeStyle = "#1a1a1a"; g.lineWidth = .55; ell(g, wx, wy, 1.7 * Math.max(.25, Math.abs(sn) * .3 + Math.abs(cs)), .9); g.stroke(); const [bx, by] = P(1.5, 0, 3.6); g.lineWidth = .4; g.beginPath(); g.moveTo(bx, by); g.lineTo(wx, wy); g.stroke(); }
+    else drawDriver(g, C, cs, sn, P);
+  }
+  if (k.boost > 0) for (const r of [-1.6, 1.6]) { const [px, py] = P(-10.2, r, 4.6); const fl = 2 + Math.random() * 2.5, ex = px - sn * fl * 1.4, ey = py + cs * fl * .5; g.globalCompositeOperation = "lighter"; g.fillStyle = k.boostCol || "#ffb02a"; g.globalAlpha = .75; g.beginPath(); g.moveTo(px - .9, py); g.quadraticCurveTo(ex, ey - .6, ex, ey); g.quadraticCurveTo(ex, ey + .6, px + .9, py); g.closePath(); g.fill(); g.fillStyle = "#fff8c0"; ell(g, px, py, .55, .55); g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
+  if (k.drift && k.dlvl > 0 && !k.z) { const col = ["", "#5ac8ff", "#ff9a2a", "#d86aff"][k.dlvl]; for (const r of [-6.9, 6.9]) { const [px, py] = P(-7, r, .3); for (let i = 0; i < 4; i++) { g.fillStyle = i ? col : "#fff"; star5(g, px + (Math.random() - .5) * 3.5, py - Math.random() * 2.5, .9 - i * .1, .35, Math.random()); g.fill(); } } }
+  if (k.star > 0) { g.globalCompositeOperation = "lighter"; g.globalAlpha = .25 + .15 * Math.sin(frame * .4); g.fillStyle = ["#ffe45a", "#ff8ab8", "#7ad0ff"][(frame >> 2) % 3]; ell(g, 0, -6, 13, 10); g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
+  if (k.hold && k.item && !k.shield) { const [hx, hy] = P(-14, 0, 2.5); g.save(); g.translate(hx, hy); g.scale(.42, .42); drawIcon(g, k.item.replace("3", ""), 0, 0, 1); g.restore(); }
+  if (k.roul > 0 || k.showT > 0) { const [bx, by] = P(-2.5, 0, 21); const it = k.roul > 0 ? ITEMLIST[(k.roul >> 2) % ITEMLIST.length] : k.item; if (it) { const pop = k.roul > 0 ? 1 : 1 + Math.max(0, k.showT - 42) * .04;
+      g.save(); g.translate(bx, by); g.scale(pop, pop); ell(g, 0, 0, 5, 5); g.fillStyle = "rgba(255,255,255,.92)"; g.fill(); g.strokeStyle = k.roul > 0 ? "#ffcf3a" : "#6ac83a"; g.lineWidth = .7; g.stroke(); g.beginPath(); g.moveTo(-1.2, 4.6); g.lineTo(0, 6.4); g.lineTo(1.2, 4.6); g.fillStyle = "rgba(255,255,255,.92)"; g.fill(); drawIcon(g, it, 0, 0, .28); g.restore(); } }
+  if (k.shield) { const n = k.shield; for (let i = 0; i < n; i++) { const a = frame * .12 + i / n * TAU, [px, py] = P(Math.cos(a) * 12, Math.sin(a) * 12, 4); drawPierog(g, px, py, .9, a); } }
   g.restore();
 }
+function drawDriver(g, C, cs, sn, P) {
+  const [bx, by] = P(-2.6, 0, 7.6), bw = 2.9 * (.75 + .25 * Math.abs(cs));
+  g.beginPath(); g.moveTo(bx - bw, by + 2.6); g.quadraticCurveTo(bx - bw - .3, by - 2.6, bx, by - 3); g.quadraticCurveTo(bx + bw + .3, by - 2.6, bx + bw, by + 2.6); g.closePath();
+  g.fillStyle = lgr(g, bx - bw, 0, bx + bw, 0, [C.shirt, C.shirt, shadeK(C.shirt, .78)]); g.fill(); g.strokeStyle = OL; g.lineWidth = .2; g.stroke();
+  if (cs > .35) { g.textAlign = "center"; g.textBaseline = "middle"; if (C.id === "h") { g.fillStyle = "#e0202e"; g.fillRect(bx - bw * .9, by + .2, bw * 1.8, .7); } g.fillStyle = C.milk ? "#3a7ad0" : C.id === "h" ? "#e0202e" : "rgba(255,255,255,.85)"; g.font = "900 1.15px Arial"; g.fillText(C.back, bx, by - 1.1); }
+  if (cs < -.3) { g.textAlign = "center"; g.textBaseline = "middle"; if (C.milk) { g.fillStyle = "#3a7ad0"; g.font = "900 .9px Arial"; g.fillText("WE ♥", bx + sn * .8, by - .9); g.fillText("MILK", bx + sn * .8, by + .2); } else if (C.id === "h") { g.fillStyle = "#e0202e"; g.font = "900 .85px Arial"; g.fillText("POLSKA", bx + sn * .8, by - .5); } }
+  for (const r of [-1, 1]) { const [sx, sy] = P(-2.6, r * 2.4, 9.2), [hx, hy] = P(3, r * 1.5, 6.4); g.strokeStyle = C.tattoo ? C.skin : C.shirt; g.lineWidth = 1.25; g.lineCap = "round"; g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo((sx + hx) / 2, sy + 1.2, hx, hy); g.stroke(); g.strokeStyle = OL; g.lineWidth = .15; g.stroke(); ell(g, hx, hy, .7, .7); g.fillStyle = C.skin; g.fill(); }
+  const [nx, ny] = P(-2.6, 0, 10.6); ell(g, nx, ny, 1, .8); g.fillStyle = C.skin; g.fill();
+  const [hx, hy] = P(-2.5, 0, 12.6); g.save(); g.translate(hx, hy); g.scale(.82, .82); headDraw(g, C, cs, sn); g.restore(); }
+function shadeK(h, k) { const [r, g, b] = hex2rgb(h); return "rgb(" + (r * k | 0) + "," + (g * k | 0) + "," + (b * k | 0) + ")"; }
 // ---------- Items
 const ITEMS = { pierog: "Pieróg", pierog3: "3 pierogi", ogorek: "Ogórek", kielbasa: "Kiełbasa", kielbasa3: "3 kiełbasy", kawa: "Kawa", paczek: "Pączek", bobr: "Bóbr", pups: "Pups-chmura", coin: "Złoty" };
 function drawIcon(g, it, x, y, s) { g.save(); g.translate(x, y); g.scale(s, s);
@@ -185,7 +243,7 @@ function mkKart(id, slot) { const C = CH[id], i = (NC - 12 - slot * 7) % NC, c =
 function startRace(ti) {
   buildTrack(ti); const me = ROSTER[sel.ch], order = ROSTER.filter(r => r !== me); order.sort(() => Math.random() - .5);
   const grid = cup && cup.order ? cup.order.filter(r => r !== me) : order; karts = grid.map((id, i) => mkKart(id, i)); P1 = mkKart(me, grid.length); P1.ai = false; karts.push(P1);
-  shots = []; fxs = []; race = { t: 0, phase: "count", cnt: 240, startHit: 0, finT: 0, fin: [], ti, lastLapSaid: 0 }; mode = "race"; paused = false; cam.x = P1.x - Math.cos(P1.a) * 40; cam.y = P1.y - Math.sin(P1.a) * 40; cam.a = P1.a;
+  shots = []; fxs = []; smoke = []; race = { t: 0, phase: "count", cnt: 240, startHit: 0, finT: 0, fin: [], ti, lastLapSaid: 0 }; mode = "race"; paused = false; cam.x = P1.x - Math.cos(P1.a) * 40; cam.y = P1.y - Math.sin(P1.a) * 40; cam.a = P1.a;
   song = null; engineOn(); say(pick(SAYK.start), 3);
 }
 function lat(k) { const c = CL[k.idx]; return (k.x - c.x) * c.nx + (k.y - c.y) * c.ny; }
@@ -195,17 +253,19 @@ function hitKart(k, hard) { if (k.star > 0 || k.fall || k.spin > 0) return false
   k.spin = hard ? 70 : 50; k.v *= .35; k.drift = 0; k.dT = 0; k.boost = 0; if (hard) k.vz = 3.2; const lost = Math.min(k.coins, 3); k.coins -= lost;
   burst(k.x, k.y, 14, "#ffe45a"); if (k === P1) { say(pick(SAYK.hit), 2); shakeT = 10; tone(300, 80, .3, .1, "sawtooth"); } else { if (k.C.lines && Math.random() < .5 && dist2(k, P1) < 260 ** 2) say(pick(k.C.lines.hit), 1, k.C.voice); noise(.15, .08, 700); } return true; }
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
-let shakeT = 0;
+let shakeT = 0, smoke = [];
 function burst(x, y, n, col) { for (let i = 0; i < n; i++) fxs.push({ x, y, z: 4, vx: (Math.random() - .5) * 3, vy: (Math.random() - .5) * 3, vz: 1 + Math.random() * 2.5, life: 30, col }); }
 function rollItem(k) { const p = (k.place - 1) / Math.max(1, karts.length - 1), r = Math.random();
   if (p < .2) return r < .45 ? "pierog" : r < .8 ? "ogorek" : r < .92 ? "pierog3" : "coin";
   if (p < .6) return r < .25 ? "kawa" : r < .5 ? "kielbasa" : r < .7 ? "pierog3" : r < .85 ? "ogorek" : "pierog";
   return r < .22 ? "kielbasa3" : r < .42 ? "paczek" : r < .58 ? "kawa" : r < .7 ? "bobr" : r < .8 ? "pups" : "kielbasa"; }
-function useItem(k) { const it = k.item; if (!it || k.roul > 0 || k.fall) return; const c = Math.cos(k.a), s = Math.sin(k.a);
+const THROW = { pierog: 1, pierog3: 1, ogorek: 1, kawa: 1 };
+function useItem(k, back) { const it = k.item; k.hold = false; if (!it || k.roul > 0 || k.fall) return; const c = Math.cos(k.a), s = Math.sin(k.a);
   const spend = () => { k.n--; if (k.n <= 0) { k.item = null; k.shield = 0; } };
   if (it === "kielbasa" || it === "kielbasa3") { k.boost = 70; k.boostCol = "#ffb02a"; spend(); if (k === P1) { say(pick(SAYK.boost), 2); tone(300, 900, .3, .07, "sawtooth"); } }
-  else if (it === "pierog" || it === "pierog3") { shots.push({ t: "pierog", x: k.x + c * 16, y: k.y + s * 16, vx: c * (k.v + 5), vy: s * (k.v + 5), idx: k.idx, own: k, life: 400, z: 2 }); spend(); if (it === "pierog3") k.shield = k.n; tone(500, 900, .15, .06, "triangle"); }
-  else if (it === "ogorek") { shots.push({ t: "ogorek", x: k.x - c * 14, y: k.y - s * 14, vx: 0, vy: 0, idx: k.idx, own: k, life: 2400, z: 0, arm: 20 }); spend(); noise(.08, .05, 1500); }
+  else if (it === "pierog" || it === "pierog3") { const d = back ? -1 : 1, sp = back ? 5 : k.v + 5; shots.push({ t: "pierog", x: k.x + c * 16 * d, y: k.y + s * 16 * d, vx: c * sp * d, vy: s * sp * d, idx: k.idx, own: k, life: 400, z: 2, arm: back ? 12 : 0 }); spend(); if (it === "pierog3") k.shield = k.n; tone(500, 900, .15, .06, "triangle"); }
+  else if (it === "ogorek") { if (back) shots.push({ t: "ogorek", x: k.x - c * 14, y: k.y - s * 14, vx: 0, vy: 0, idx: k.idx, own: k, life: 2400, z: 0, arm: 20 }); else shots.push({ t: "ogorek", x: k.x + c * 14, y: k.y + s * 14, vx: c * (k.v + 3), vy: s * (k.v + 3), vz: 3.2, fly: 1, idx: k.idx, own: k, life: 2400, z: 4, arm: 40 }); spend(); noise(.08, .05, 1500); }
+  else if (it === "kawa" && back) { shots.push({ t: "pierog", skin: "kawa", x: k.x - c * 16, y: k.y - s * 16, vx: -c * 5.5, vy: -s * 5.5, idx: k.idx, own: k, life: 300, z: 3, arm: 12 }); spend(); tone(600, 1000, .2, .06, "triangle"); }
   else if (it === "kawa") { const tgt = karts.filter(o => o.place === k.place - 1)[0]; shots.push({ t: "kawa", x: k.x + c * 16, y: k.y + s * 16, idx: k.idx, own: k, tgt, life: 500, z: 3, sp: 7.2 }); spend(); tone(600, 1000, .2, .06, "triangle"); }
   else if (it === "paczek") { k.star = 420; spend(); if (k === P1) { say("Pączek! Mniam!", 2); [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .1, .06, "square", i * .06)); } }
   else if (it === "bobr") { const tgt = karts.find(o => o.place === 1 && !o.fin); shots.push({ t: "bobr", x: k.x, y: k.y, idx: k.idx, own: k, tgt, life: 1200, z: 6, sp: 8.6 }); spend(); say("BÓBR KURWA!", 3); }
@@ -253,8 +313,11 @@ function physicsK(k, inp) {
   // Kisten
   for (const b of boxes) if (b.t <= 0 && (b.x - k.x) ** 2 + (b.y - k.y) ** 2 < 15 ** 2 && k.z < 10) { b.t = 150; burst(b.x, b.y, 8, "#fff"); if (!k.item) { k.item = rollItem(k); k.n = k.item.endsWith("3") ? 3 : 1; k.roul = 60; k.useT = 40 + Math.random() * 200; if (k === P1) tone(700, 700, .05, .04); } }
   for (const o of coinsW) if (o.t <= 0 && (o.x - k.x) ** 2 + (o.y - k.y) ** 2 < 12 ** 2) { o.t = 600; if (k.coins < 10) k.coins++; if (k === P1) sCoinK(); }
-  if (k.roul > 0) { k.roul--; if (k === P1 && k.roul % 5 === 0) tone(500 + (k.roul % 10) * 40, 500, .03, .03); if (k.roul === 0 && k.item === "pierog3") k.shield = 3; }
-  if (inp.item) useItem(k);
+  if (k.roul > 0) { k.roul--; if (k === P1 && k.roul % 5 === 0) tone(500 + (k.roul % 10) * 40, 500, .03, .03); if (k.roul === 0) { k.showT = 50; if (k.item === "pierog3") k.shield = 3; } }
+  if (k.showT > 0) k.showT--;
+  if (inp.item && k.item && k.roul <= 0) { if (THROW[k.item] && !inp.now) k.hold = true; else useItem(k, inp.back); }
+  if (inp.rel && k.hold) useItem(k, inp.back);
+  if (k.hold && (!k.item || k.fall)) k.hold = false;
   // Falsche Richtung
   if (k === P1) { const dot = Math.cos(k.a - c.a); k.wrongT = dot < -.3 && race.phase === "go" ? k.wrongT + 1 : 0; }
 }
@@ -267,10 +330,13 @@ function aiInput(k) { const look = Math.min(30, 10 + Math.round(k.v * 3)), c = C
   const curve = CL[(k.idx + 20) % NC].curve, inp = { s, dPress: false, dHeld: !!k.drift, item: false };
   if (!k.drift && Math.abs(curve) > .5 && k.v > 2.6 && Math.random() < .04 * (opt.diff + 1)) { inp.dPress = true; inp.dHeld = true; inp.s = Math.sign(curve); }
   if (k.drift && (Math.abs(curve) < .2 || k.dT > 60 + opt.diff * 50)) inp.dHeld = false;
-  if (k.item && k.roul <= 0) { k.useT--; if (k.useT <= 0) inp.item = true; if (k.item === "ogorek" || k.item === "pierog") { const behind = karts.some(o => o !== k && o.place === k.place + 1 && dist2(o, k) < 90 ** 2); if (behind && k.item === "ogorek") inp.item = true; } }
+  if (k.item && k.roul <= 0) { k.useT--; const thr = THROW[k.item], behind = karts.some(o => o !== k && o.place === k.place + 1 && dist2(o, k) < 70 ** 2);
+    if (thr && !k.hold && opt.diff > 0 && Math.random() < .5) { inp.item = true; return inp; }
+    if (k.useT <= 0 || (behind && Math.random() < .03)) { if (thr) { if (!k.hold) inp.item = true; inp.rel = true; inp.back = behind && k.item !== "kawa" ? true : k.item === "ogorek" ? Math.random() < .7 : false; } else { inp.item = true; inp.now = true; } } }
   return inp; }
 function updShotsK() {
   for (const sh of shots) { sh.life--; if (sh.arm > 0) sh.arm--;
+    if (sh.fly) { sh.x += sh.vx; sh.y += sh.vy; sh.z += sh.vz; sh.vz -= .25; if (sh.z <= 0) { sh.z = 0; sh.fly = 0; sh.vx = sh.vy = 0; sh.arm = 0; noise(.05, .04, 1200); } continue; }
     if (sh.t === "pierog") { sh.x += sh.vx; sh.y += sh.vy; sh.idx = nearest(sh); const c = CL[sh.idx], L = (sh.x - c.x) * c.nx + (sh.y - c.y) * c.ny, lim = TR.w + TR.off - 4;
       if (Math.abs(L) > lim) { if (TR.out === "water" && Math.abs(L) > lim + 6) { sh.life = 0; continue; } const dn = sh.vx * c.nx + sh.vy * c.ny; sh.vx -= 2 * dn * c.nx; sh.vy -= 2 * dn * c.ny; sh.x -= c.nx * Math.sign(L) * 4; sh.y -= c.ny * Math.sign(L) * 4; tone(300, 200, .05, .03); } }
     else if (sh.t === "kawa" || sh.t === "bobr") { const T2 = sh.tgt; if (!T2 || T2.fin) { sh.t === "kawa" ? sh.life = Math.min(sh.life, 60) : 0; }
@@ -278,6 +344,7 @@ function updShotsK() {
       if (near) { tx = T2.x; ty = T2.y; } else { sh.idx = nearest(sh); const c = CL[(sh.idx + 8) % NC]; tx = c.x; ty = c.y; }
       const a = Math.atan2(ty - sh.y, tx - sh.x); sh.x += Math.cos(a) * sh.sp; sh.y += Math.sin(a) * sh.sp; sh.a = a;
       if (sh.t === "bobr" && T2 && dist2(sh, T2) < 16 ** 2) { sh.life = 0; boom(sh.x, sh.y); continue; } }
+    let blk = false; if (sh.t !== "bobr") for (const k of karts) if (k.hold && k.item && k !== sh.own && dist2(sh, { x: k.x - Math.cos(k.a) * 14, y: k.y - Math.sin(k.a) * 14 }) < 11 ** 2) { sh.life = 0; burst(sh.x, sh.y, 8, "#fff6d0"); tone(400, 200, .08, .05); k.n--; if (k.n <= 0) { k.item = null; k.hold = false; k.shield = 0; } else if (k.shield) k.shield = k.n; blk = true; break; } if (blk) continue;
     for (const k of karts) { if (k === sh.own && (sh.t !== "ogorek" || sh.arm > 0)) continue; if (sh.t === "bobr") continue; if (k.z > 8) continue;
       if (dist2(k, sh) < (sh.t === "ogorek" ? 11 : 13) ** 2) { hitKart(k, false); sh.life = 0; if (k !== P1 && sh.own === P1) { tone(880, 1320, .15, .05); } break; } }
     for (const o of shots) if (o !== sh && o.life > 0 && sh.life > 0 && o.t !== "bobr" && sh.t !== "bobr" && dist2(o, sh) < 12 ** 2 && (o.own !== sh.own)) { o.life = 0; sh.life = 0; burst(o.x, o.y, 8, "#fff6d0"); }
@@ -288,22 +355,22 @@ function boom(x, y) { for (const k of karts) if (dist2(k, { x, y }) < 50 ** 2) h
 function rank() { const live = karts.filter(k => !k.fin).sort((a, b) => (b.lap * NC + b.idx) - (a.lap * NC + a.idx)); const all = race.fin.concat(live); all.forEach((k, i) => k.place = i + 1); }
 // ---------- Eingabe
 const BTK = { left: [12, 298, 104, 64], right: [124, 298, 104, 64], drift: [560, 300, 112, 62], item: [684, 300, 104, 62], pause: [384, 304, 32, 40] };
-const held = {}, keys = {}, ptrs = new Map(); let dPrev = false, itemLatch = false, tiltS = 0, tiltOk = false;
+const held = {}, keys = {}, ptrs = new Map(); let dPrev = false, itemLatch = false, itemRel = false, itemBack = false; const itemY0 = new Map(); let tiltS = 0, tiltOk = false;
 function stageXY(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
 function keyAt(x, y) { for (const k in BTK) { if (opt.tilt && (k === "left" || k === "right")) continue; const [bx, by, bw, bh] = BTK[k]; if (x > bx - 8 && x < bx + bw + 8 && y > by - 10 && y < by + bh + 10) return k; } if (opt.tilt && y > 150 && x > 420) return x > 560 ? "item" : "drift"; return null; }
-cv.addEventListener("pointerdown", e => { ac(); unlockSpeech(); const [x, y] = stageXY(e); if (mode !== "race" || paused) { tapK(x, y); return; } const k = keyAt(x, y); if (k === "pause") { paused = true; engineOff(); return; } ptrs.set(e.pointerId, k); if (k === "item") itemLatch = true; });
-cv.addEventListener("pointermove", e => { if (!ptrs.has(e.pointerId)) return; const [x, y] = stageXY(e), k = keyAt(x, y), cur = ptrs.get(e.pointerId); if ((cur === "left" || cur === "right") && (k === "left" || k === "right")) ptrs.set(e.pointerId, k); });
-const upK = e => ptrs.delete(e.pointerId); cv.addEventListener("pointerup", upK); cv.addEventListener("pointercancel", upK);
-addEventListener("keydown", e => { ac(); keys[e.key] = 1; if (e.key === "x" && !e.repeat) itemLatch = true; if (mode !== "race" && (e.key === "Enter" || e.key === " ")) tapK(400, 200); if (e.key === "Escape") window.pjBack(); });
-addEventListener("keyup", e => { delete keys[e.key]; });
+cv.addEventListener("pointerdown", e => { ac(); unlockSpeech(); const [x, y] = stageXY(e); if (mode !== "race" || paused) { tapK(x, y); return; } const k = keyAt(x, y); if (k === "pause") { paused = true; engineOff(); return; } ptrs.set(e.pointerId, k); if (k === "item") { itemLatch = true; itemY0.set(e.pointerId, y); itemBack = false; } });
+cv.addEventListener("pointermove", e => { if (!ptrs.has(e.pointerId)) return; const [x, y] = stageXY(e), k = keyAt(x, y), cur = ptrs.get(e.pointerId); if (itemY0.has(e.pointerId)) itemBack = y - itemY0.get(e.pointerId) > 22; if ((cur === "left" || cur === "right") && (k === "left" || k === "right")) ptrs.set(e.pointerId, k); });
+const upK = e => { if (itemY0.has(e.pointerId)) { itemY0.delete(e.pointerId); itemRel = true; } ptrs.delete(e.pointerId); }; cv.addEventListener("pointerup", upK); cv.addEventListener("pointercancel", upK);
+addEventListener("keydown", e => { ac(); keys[e.key] = 1; if (e.key === "x" && !e.repeat) { itemLatch = true; itemBack = false; } if (mode !== "race" && (e.key === "Enter" || e.key === " ")) tapK(400, 200); if (e.key === "Escape") window.pjBack(); });
+addEventListener("keyup", e => { delete keys[e.key]; if (e.key === "x") itemRel = true; });
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 addEventListener("devicemotion", e => { const gr = e.accelerationIncludingGravity; if (!gr || gr.y == null) return; tiltOk = true; let ang = (screen.orientation && screen.orientation.angle) || window.orientation || 90; if (ang < 0) ang += 360; let v = gr.y / 9.81 * (ang === 270 ? -1 : 1) * (isIOS ? -1 : 1) * (opt.inv ? -1 : 1); tiltS = v; });
 function askTilt() { try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => { }); } catch (e) { } }
 function playerInput() { const h = {}; for (const v of ptrs.values()) if (v) h[v] = true;
   let s = 0; if (opt.tilt) { const t = tiltS; s = Math.abs(t) < .06 ? 0 : Math.max(-1, Math.min(1, (t - Math.sign(t) * .06) / .38)); } else s = (h.right ? 1 : 0) - (h.left ? 1 : 0);
   if (keys.ArrowLeft || keys.a) s = -1; if (keys.ArrowRight || keys.d) s = 1;
-  const dHeld = !!(h.drift || keys.c || keys[" "] || keys.Shift), dPress = dHeld && !dPrev; dPrev = dHeld; const item = itemLatch; itemLatch = false; held.l = s < -.3; held.r = s > .3; held.d = dHeld; held.i = !!h.item;
-  return { s, dHeld, dPress, item }; }
+  const dHeld = !!(h.drift || keys.c || keys[" "] || keys.Shift), dPress = dHeld && !dPrev; dPrev = dHeld; const item = itemLatch, rel = itemRel && !item; itemLatch = false; if (rel) itemRel = false; const back = itemBack || !!(keys.ArrowDown || keys.s); if (rel) itemBack = false; held.l = s < -.3; held.r = s > .3; held.d = dHeld; held.i = !!h.item;
+  return { s, dHeld, dPress, item, rel, back }; }
 // ---------- Motor-Ton
 let eng = null;
 function engineOn() { const a = ac(); if (!a || eng) return; const o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter(); o.type = "sawtooth"; o2.type = "square"; f.type = "lowpass"; f.frequency.value = 600; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g); g.connect(master); o.start(); o2.start(); eng = { o, o2, g }; }
@@ -325,6 +392,10 @@ function updateK() {
   // Kart gegen Kart
   for (let i = 0; i < karts.length; i++) for (let j = i + 1; j < karts.length; j++) { const a = karts[i], b = karts[j]; if (a.fall || b.fall || Math.abs(a.z - b.z) > 6) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d < 13 && d > 0) { const p = (13 - d) / 2; a.x -= dx / d * p; a.y -= dy / d * p; b.x += dx / d * p; b.y += dy / d * p;
     if (a.star > 0 && b.star <= 0) hitKart(b, true); else if (b.star > 0 && a.star <= 0) hitKart(a, true); else if (a.shrink > 0 && b.shrink <= 0) hitKart(a, false); else if (b.shrink > 0 && a.shrink <= 0) hitKart(b, false); else if ((a === P1 || b === P1) && frame - (P1.bumpF || 0) > 12) { P1.bumpF = frame; noise(.08, .07, 600); } } }
+  for (const k of karts) { if (k.fall || dist2(k, cam) > 420 ** 2) continue; const ca = Math.cos(k.a), sa = Math.sin(k.a), off = Math.abs(lat(k)) > TR.w + 4;
+    if (frame % (k.boost > 0 ? 2 : 4) === 0) for (const sd of [-1.5, 1.5]) smoke.push({ x: k.x - ca * 10.4 - sa * sd, y: k.y - sa * 10.4 + ca * sd, z: 4 + k.z, vx: -ca * .35 + (Math.random() - .5) * .2, vy: -sa * .35 + (Math.random() - .5) * .2, vz: .12, r: .8, life: 34, max: 34, col: k.boost > 0 ? "90,90,100" : "235,235,240", a: k.boost > 0 ? .5 : .38 });
+    if ((off || k.drift) && k.v > 1.5 && frame % 3 === 0) for (const sd of [-6.9, 6.9]) smoke.push({ x: k.x - ca * 7 - sa * sd, y: k.y - sa * 7 + ca * sd, z: 1, vx: -ca * .4 + (Math.random() - .5) * .5, vy: -sa * .4 + (Math.random() - .5) * .5, vz: .15, r: 1.2, life: 26, max: 26, col: off ? (TR.th === "laka" ? "190,160,110" : "210,200,180") : "230,230,235", a: .45 }); }
+  for (const m of smoke) { m.x += m.vx; m.y += m.vy; m.z += m.vz; m.r += .09; m.life--; } smoke = smoke.filter(m => m.life > 0); if (smoke.length > 400) smoke.splice(0, smoke.length - 400);
   updShotsK(); rank();
   for (const f of fxs) { if (f.t === "flash") { f.life--; continue; } f.x += f.vx; f.y += f.vy; f.z += f.vz; f.vz -= .2; if (f.z < 0) f.z = 0; f.life--; } fxs = fxs.filter(f => f.life > 0);
   // Überholen kommentieren
@@ -343,7 +414,9 @@ function drawGround() {
   if (!gC) { gC = mkC(RW, RH); gImg = gC.getContext("2d").createImageData(RW, RH); gU32 = new Uint32Array(gImg.data.buffer); }
   const ca = Math.cos(cam.a), sa = Math.sin(cam.a), rx = -sa, ry = ca, out = TEX_OUT, T2 = tex;
   for (let j = 0; j < RH; j++) { const yy = (j + .5) * GH / RH, z = cam.h * FOC / yy, half = 400 * z / FOC; let x = cam.x + ca * z - rx * half, y = cam.y + sa * z - ry * half; const dx = rx * 2 * half / RW, dy = ry * 2 * half / RW; let o = j * RW;
-    for (let i = 0; i < RW; i++) { const tx = x | 0, ty = y | 0; gU32[o++] = (tx >= 0 && ty >= 0 && tx < TS && ty < TS) ? T2[ty * TS + tx] : out; x += dx; y += dy; } }
+    const stp = 2 * half / RW; let T3 = T2, S3 = TS, sh = 1; if (stp > 3.2) { T3 = tex2; S3 = TS >> 2; sh = .25; } else if (stp > 1.6) { T3 = tex1; S3 = TS >> 1; sh = .5; }
+    x *= sh; y *= sh; const ddx = dx * sh, ddy = dy * sh;
+    for (let i = 0; i < RW; i++) { const tx = x | 0, ty = y | 0; gU32[o++] = (tx >= 0 && ty >= 0 && tx < S3 && ty < S3) ? T3[ty * S3 + tx] : out; x += ddx; y += ddy; } }
   gC.getContext("2d").putImageData(gImg, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(gC, 0, HOR, W, GH);
   const th = THC[TR.th]; const hz = c.createLinearGradient(0, HOR, 0, HOR + 46); hz.addColorStop(0, th.haze); hz.addColorStop(1, th.haze + "00"); c.fillStyle = hz; c.fillRect(0, HOR, W, 46);
   if (TR.night) { c.fillStyle = "rgba(10,10,40,.28)"; c.fillRect(0, HOR, W, GH); }
@@ -357,9 +430,10 @@ function drawWorldK() {
   for (const b of boxes) if (b.t <= 0) { const p = project(b.x, b.y); if (p && p.fz < 900) list.push({ p, f: () => drawCrate(c, p.x, p.y - (3 + Math.sin(frame * .1 + b.x) * 1.5) * p.s, p.s, frame * .05 + b.x) }); }
   for (const o of coinsW) if (o.t <= 0) { const p = project(o.x, o.y); if (p && p.fz < 700) list.push({ p, f: () => drawCoin(c, p.x, p.y - 6 * p.s, p.s * .9, frame * .1 + o.x) }); }
   for (const sh of shots) { const p = project(sh.x, sh.y); if (!p || p.fz > 900) continue; list.push({ p, f: () => { const y = p.y - (sh.z + 3) * p.s;
-    if (sh.t === "pierog") drawPierog(c, p.x, y, p.s * .55, frame * .3); else if (sh.t === "ogorek") drawCucumber(c, p.x, p.y - 2 * p.s, p.s * .5, frame * .02); else if (sh.t === "kawa") { c.save(); c.translate(p.x, y); c.scale(p.s * .6, p.s * .6); drawCup(c, 0, 0, frame * .2); c.restore(); } else if (sh.t === "bobr") drawBeaver(c, p.x, y - Math.abs(Math.sin(frame * .3)) * 4 * p.s, p.s * .6, 0); } }); }
+    if (sh.t === "pierog" && sh.skin) { c.save(); c.translate(p.x, y); c.scale(p.s * .6, p.s * .6); drawCup(c, 0, 0, frame * .2); c.restore(); } else if (sh.t === "pierog") drawPierog(c, p.x, y, p.s * .55, frame * .3); else if (sh.t === "ogorek") drawCucumber(c, p.x, p.y - (2 + sh.z) * p.s, p.s * .5, frame * .02); else if (sh.t === "kawa") { c.save(); c.translate(p.x, y); c.scale(p.s * .6, p.s * .6); drawCup(c, 0, 0, frame * .2); c.restore(); } else if (sh.t === "bobr") drawBeaver(c, p.x, y - Math.abs(Math.sin(frame * .3)) * 4 * p.s, p.s * .6, 0); } }); }
   for (const k of karts) { const p = project(k.x, k.y); if (!p || p.fz > 1000) continue; list.push({ p, f: () => drawKart(c, k, k.a - cam.a, p.s, p.x, p.y), k }); }
   for (const f of fxs) { if (f.t === "flash") continue; const p = project(f.x, f.y); if (!p) continue; list.push({ p, f: () => { c.globalAlpha = Math.min(1, f.life / 15); c.fillStyle = f.col; ell(c, p.x, p.y - f.z * p.s, 1.4 * p.s, 1.4 * p.s); c.fill(); c.globalAlpha = 1; } }); }
+  for (const m of smoke) { const p = project(m.x, m.y); if (!p || p.fz > 500) continue; list.push({ p: { fz: p.fz + .5 }, f: () => { c.fillStyle = "rgba(" + m.col + "," + (m.a * m.life / m.max) + ")"; ell(c, p.x, p.y - m.z * p.s, m.r * p.s, m.r * p.s * .9); c.fill(); } }); }
   list.sort((a, b) => b.p.fz - a.p.fz); for (const it of list) it.f();
   if (P1.fall > 40 && P1.fall < 130) { const p = project(P1.x, P1.y); if (p) drawPigeon(p.x, p.y - (P1.z + 22) * p.s, p.s); }
   if (fxs.some(f => f.t === "flash")) { c.fillStyle = "rgba(140,200,80,.35)"; c.fillRect(0, 0, W, WH); }
@@ -391,6 +465,7 @@ function controlsK() {
   const btn = (k, icon, label, on, col) => { const [x, y, w, h] = BTK[k], dy = on ? 3 : 0; if (!on) pillK(x, y + 4, w, h, 18, "rgba(0,0,0,.35)", null); pillK(x, y + dy, w, h, 18, lgr(c, 0, y, 0, y + h, on ? ["#fff3a0", "#ffc83a"] : col || ["#ffffff", "#e0d8e8"]), OL, 2.5); txtK(icon, x + w / 2, y + dy + h / 2 - (label ? 8 : 0), label ? 22 : 28, OL, "center", null); if (label) txtK(label, x + w / 2, y + dy + h / 2 + 15, 12, OL, "center", null); };
   if (!opt.tilt) { btn("left", "◀", "", held.l); btn("right", "▶", "", held.r); } else { txtK("📱 Przechyl telefon, aby skręcać", 140, 330, 14, "#fff", "center", "#7a0a14"); if (!tiltOk) txtK("(czujnik nie działa – włącz przyciski w menu)", 140, 352, 10, "#ffe45a", "center", null); }
   btn("drift", "↯", "Drift / skok", held.d, P1 && P1.dlvl ? ["#fff", ["", "#9ae0ff", "#ffc07a", "#e8a8ff"][P1.dlvl]] : null);
+  if (P1 && P1.hold) { pillK(310, 262, 180, 26, 12, "rgba(0,0,0,.55)", null); txtK("puść = do przodu • ⬇ = do tyłu", 400, 275, 10, "#fff", "center", null); }
   btn("item", "🎁", "Przedmiot", held.i, P1 && P1.item && P1.roul <= 0 ? ["#d8ff9a", "#6ac83a"] : null);
   pillK(BTK.pause[0], BTK.pause[1], BTK.pause[2], BTK.pause[3], 10, "rgba(255,255,255,.9)", OL, 2); txtK("II", 400, 325, 14, OL, "center", null);
   txtK("HUBERT KART", 400, 356, 11, "rgba(255,255,255,.8)", "center", null);
@@ -416,7 +491,7 @@ function drawOptK() { bgMenu(); menuBtns = []; txtK("Ustawienia", 400, 46, 40, "
   mbtn("done", 300, 268, 200, 46, "✔ Gotowe", "#ffe45a"); if (opt.tilt) txtK("Przechyl: " + (tiltOk ? (tiltS > .1 ? "→ prawo" : tiltS < -.1 ? "← lewo" : "prosto") : "brak czujnika"), 400, 335, 15, "#fff"); }
 function drawSelK() { bgMenu(); menuBtns = []; txtK("Wybierz kierowcę", 400, 34, 32, "#fff", "center", "#a8141e");
   ROSTER.forEach((id, i) => { const x = 85 + i * 126, y = 200, on = i === sel.ch; menuBtns.push({ id: "ch" + i, x: x - 58, y: 70, w: 116, h: 190 }); pillK(x - 58, 70, 116, 190, 18, on ? "rgba(255,228,90,.85)" : "rgba(255,255,255,.25)", on ? OL : null, 3);
-    portraitK(id, x, y + 30, on ? 5.2 : 4.6, on ? Math.PI + Math.sin(frame * .03) * .8 : Math.PI - .5); txtK(CH[id].name, x, 248, 13, on ? OL : "#fff", "center", on ? null : OL); });
+    portraitK(id, x, y + 12, on ? 5 : 4.4, on ? Math.PI + Math.sin(frame * .03) * .8 : Math.PI - .5); txtK(CH[id].name, x, 248, 13, on ? OL : "#fff", "center", on ? null : OL); });
   const C = CH[ROSTER[sel.ch]], bar = (l, v, y) => { txtK(l, 250, y, 13, "#fff", "right"); pillK(260, y - 6, 160, 12, 6, "rgba(0,0,0,.4)", null); pillK(260, y - 6, 160 * Math.min(1, (v - .85) / .25), 12, 6, "#ffe45a", null); };
   bar("Prędkość", C.sp, 280); bar("Przyspieszenie", C.ac, 298); bar("Skręt", C.hd, 316);
   mbtn("go", 520, 278, 180, 50, sel.cup ? "Dalej ▶" : "Wybierz trasę ▶", "#7ad04a", "#fff", 20); mbtn("back2", 12, 10, 110, 40, "⬅", "#fff", OL, 20); }
